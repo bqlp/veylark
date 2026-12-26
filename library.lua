@@ -704,6 +704,19 @@ function renderer:touch(slot,z,alpha)
  self:put(slot,"Transparency",self.invert and 1-opacity or opacity)
  self:put(slot,"Visible",true)
 end
+function renderer:translate(x,y)
+ local dx,dy=round(x-self.ox),round(y-self.oy)
+ if dx==0 and dy==0 then return false,0,0 end
+ for _,slot in ipairs(self.visible) do
+  if slot.used and slot.cache.Visible and slot.px~=nil and slot.py~=nil then
+   local px,py=slot.px+dx,slot.py+dy
+   self:put(slot,"Position",vec(px,py)) slot.px,slot.py=px,py
+  end
+ end
+ self.ox,self.oy=self.ox+dx,self.oy+dy
+ self.translationframes=(self.translationframes or 0)+1
+ return true,dx,dy
+end
 function renderer:finish(active)
  local retained,count=0,0
  for _,shape in ipairs(self.activecurves) do
@@ -1053,7 +1066,7 @@ function renderer:destroy()
 end
 local ui,tab,control={},{},{}
 ui.__index,tab.__index,control.__index=ui,tab,control
-local library={themes=themes,version="9.0.0"}
+local library={themes=themes,version="10.0.0"}
 local broker={}
 broker.__index=broker
 local renderjob={}
@@ -1313,6 +1326,10 @@ local function construct(config,holder)
  self.trafficlights=config.trafficlights~=false
  self.collapsed=false self.collapseamount=0
  self.windowx,self.windowy=0,0
+ self.visualwindowx,self.visualwindowy=0,0
+ self.windowmoving=false self.dragresponse=clamp(finite(config.dragresponse,48),16,100)
+ self.scrollalpha=0 self.scrollhold=clamp(finite(config.scrollhold,.35),.08,2)
+ self.scrollfade=clamp(finite(config.scrollfade,.22),.08,.8)
  self.frostopacity=clamp(finite(config.frostopacity,.90),.68,.96)
  self.lockcamera=config.lockcamera~=false
  self.lockcoregui=config.lockcoregui~=false
@@ -1407,7 +1424,7 @@ function ui:setopen(value)
  value=not not value
  if self.open==value then return end
  self.open=value self.overlaydirty=true
- if not value then self:restorezoom() self:blur(false,true) self:cancelpointer() self.resizeanchor=nil end
+ if not value then self:restorezoom() self:blur(false,true) self:cancelpointer() self.resizeanchor=nil self:hidescroll() end
  self.dirty=true
 end
 function ui:toggle() self:setopen(not self.open) end
@@ -1422,7 +1439,7 @@ function ui:setcollapsed(value)
  value=not not value
  if value==self.collapsed then return end
  self.collapsed=value
- if self.collapsed then self:restorezoom() self:blur(false,true) self:cancelpointer() self.resizeanchor=nil end
+ if self.collapsed then self:restorezoom() self:blur(false,true) self:cancelpointer() self.resizeanchor=nil self:hidescroll() end
  self.dirty=true
 end
 
@@ -1524,6 +1541,7 @@ function ui:select(value)
  if self.destroyed or nexttab.destroyed then return false end
  local oldindex,newindex=0,0
  for i,t in ipairs(self.tabs) do if t==self.active then oldindex=i elseif t==nexttab then newindex=i end end
+ self:hidescroll()
  self.previous=self.active self.active=nexttab
  self.direction=newindex>=oldindex and 1 or -1
  self.transition=0 self.manualtabs=false nexttab.elapsed=0
@@ -1539,7 +1557,7 @@ function tab:destroy()
  u.renderer:releasegroup(self.owned)
  local index=removeat(u.tabs,self) or 1
  local changed=u.active==self
- if changed then u.active=u.tabs[min(index,#u.tabs)] if u.active then u.active.elapsed=0 end u.transition=1 u.manualtabs=false end
+ if changed then u:hidescroll() u.active=u.tabs[min(index,#u.tabs)] if u.active then u.active.elapsed=0 end u.transition=1 u.manualtabs=false end
  if u.previous==self then u.previous=nil end
  u.dirty=true
  if changed and u.active then u:dispatch(u.active,u.active.callback,u.active,u) end
@@ -1934,8 +1952,22 @@ function ui:sethover(h)
   if old and not old.overlay or h and not h.overlay then self.dirty=true end
  end
 end
+function ui:updatehover()
+ if self.dragkind=="window" or self.dragkind=="launch" then self:sethover(self.capture)
+ else self:sethover(self:hit(self.mousex,self.mousey)) end
+end
+function ui:hidescroll()
+ self.scrollalpha=0 self.scrollhover=0 self.scrolluntil=nil
+ self.scrollstart,self.scrolltravel,self.scrollposition,self.scrollheight=nil,nil,nil,nil
+ self.dirty=true
+end
+function ui:showscroll(t)
+ if self.destroyed or not self.mounted or not self.open or self.collapsed or t~=self.active or not t or t.scrollmax<=.2 then return end
+ self.scrolluntil=self.clock+self.scrollhold
+end
 function ui:cancelpointer()
  local overlay=self.capture and self.capture.overlay
+ if self.dragkind=="scroll" or self.dragkind=="swipe" and self.scrolluntil then self:showscroll(self.active) end
  self.capture=nil self.pointer=nil self.dragkind=nil self.dragleft=nil self.dragwidth=nil self.textanchor=nil self.dragresize=nil
  if overlay then self.overlaydirty=true else self.dirty=true end
 end
@@ -1943,7 +1975,7 @@ function ui:scrollby(amount)
  local t=self.active
  if not t then return end
  local target=clamp(t.scrolltarget+finite(amount,0),0,t.scrollmax)
- if target~=t.scrolltarget then t.scrolltarget=target self.dirty=true end
+ if target~=t.scrolltarget then t.scrolltarget=target self:showscroll(t) self.dirty=true end
 end
 local function service(name)
  local ok,result=pcall(game.GetService,game,name)
@@ -2378,7 +2410,7 @@ function ui:dragscroll(y)
  if not t or not self.scrolltravel or self.scrolltravel<=0 then return end
  local _,ly=self:localpoint(0,y)
  local target=clamp((ly-self.scrollstart-self.scrollgrab)/self.scrolltravel,0,1)*t.scrollmax
- if target~=t.scroll or target~=t.scrolltarget then t.scrolltarget=target t.scroll=target self.dirty=true end
+ if target~=t.scroll or target~=t.scrolltarget then t.scrolltarget=target t.scroll=target self:showscroll(t) self.dirty=true end
 end
 function ui:activate(h,x)
  local n,kind=h.owner,h.kind
@@ -2408,6 +2440,29 @@ function ui:activate(h,x)
   else n:set(v) n:setopen(false) end
  elseif kind=="segment" then n:set(n.options[h.index])
  elseif kind=="input" then self:focusinput(n,x) end
+end
+function ui:dragwindow(x,y)
+ local r=self.renderer
+ local margin=clamp(min(self.viewportx,self.viewporty)*.025,5,16)
+ local wx=clamp(self.dragwindowx+x-self.startx,margin,max(margin,self.viewportx-margin-self.w*r.s))-self.basewindowx
+ local wy=clamp(self.dragwindowy+y-self.starty,margin,max(margin,self.viewporty-margin-self.h*r.s))-self.basewindowy
+ if wx~=self.windowx or wy~=self.windowy then self.windowx,self.windowy=wx,wy self.windowmoving=true end
+end
+function ui:draglauncher(x,y)
+ if self.launchdragged or abs(x-self.startx)+abs(y-self.starty)>5 then
+  self.launchdragged=true self.launchmoving=true
+  self.launchx=self.draglaunchx+x-self.startx self.launchy=self.draglaunchy+y-self.starty self.overlaydirty=true
+ end
+end
+function ui:advancewindow(dt)
+ if not self.windowmoving then return false end
+ local x,y=self.visualwindowx,self.visualwindowy
+ local factor=1-exp(-self.dragresponse*dt)
+ self.visualwindowx=lerp(x,self.windowx,factor) self.visualwindowy=lerp(y,self.windowy,factor)
+ if abs(self.visualwindowx-self.windowx)<.15 then self.visualwindowx=self.windowx end
+ if abs(self.visualwindowy-self.windowy)<.15 then self.visualwindowy=self.windowy end
+ self.windowmoving=self.visualwindowx~=self.windowx or self.visualwindowy~=self.windowy
+ return x~=self.visualwindowx or y~=self.visualwindowy
 end
 function ui:point(key)
  if key.UserInputType==Enum.UserInputType.Touch then return key.Position.X+self.offsetx,key.Position.Y+self.offsety end
@@ -2450,6 +2505,10 @@ function ui:began(key,processed)
  if processed and not hit then return end
  local content=self:incontent(x,y)
  if not hit and not (content and typ==Enum.UserInputType.Touch) then return end
+ if self.windowmoving then
+  self.windowx,self.windowy=self.renderer.ox-self.basewindowx,self.renderer.oy-self.basewindowy
+  self.visualwindowx,self.visualwindowy=self.windowx,self.windowy self.windowmoving=false
+ end
  self.pointer=key self.capture=hit self.startx,self.starty=x,y self.lasty=y self.dragkind="press"
  self:sethover(hit)
  if hit and hit.kind=="input" and typ~=Enum.UserInputType.Touch then
@@ -2459,11 +2518,14 @@ function ui:began(key,processed)
   else self:cancelpointer() end
  elseif hit and hit.kind=="launch" then
   self.dragkind="launch" self.draglaunchx,self.draglaunchy=self.launchleft,self.launchtop self.launchdragged=false
+  self.launchx,self.launchy=self.launchleft,self.launchtop self.launchmoving=false
  elseif hit and hit.kind=="resize" then
   self:startresize(hit.index)
  elseif hit and hit.kind=="titlebar" then
   self.dragkind="window" self.resizeanchor=nil
   self.dragwindowx,self.dragwindowy=self.renderer.ox,self.renderer.oy
+  self.windowx,self.windowy=self.dragwindowx-self.basewindowx,self.dragwindowy-self.basewindowy
+  self.visualwindowx,self.visualwindowy=self.windowx,self.windowy self.windowmoving=false
  elseif hit and hit.kind=="slider" then
   local r=self.renderer
   self.dragleft=r.ox+hit.owner.trackx*r.s self.dragwidth=hit.owner.trackw*r.s
@@ -2473,7 +2535,7 @@ function ui:began(key,processed)
   local _,ly=self:localpoint(0,y)
   self.scrollgrab=clamp(ly-self.scrollstart-self.scrollposition,0,self.scrollheight)
   if ly<self.scrollstart+self.scrollposition or ly>self.scrollstart+self.scrollposition+self.scrollheight then self.scrollgrab=self.scrollheight/2 end
-  self:dragscroll(y)
+  self:showscroll(self.active) self:dragscroll(y)
  end
  if hit and hit.overlay then self.overlaydirty=true else self.dirty=true end
 end
@@ -2500,25 +2562,17 @@ function ui:changed(key)
  if not touch and typ~=Enum.UserInputType.MouseMovement then return end
  if touch and key~=self.pointer or not touch and self.pointer and self.pointer.UserInputType==Enum.UserInputType.Touch then return end
  local x,y=self:point(key)
- self.mousex,self.mousey=x,y self:sethover(self:hit(x,y))
+ self.mousex,self.mousey=x,y self:updatehover()
  if self.zoomstate and not self:wheelowns(x,y) then self.zoomuntil=self.clock end
  if not self.pointer then return end
  if self.dragkind=="text" and self.focus and self.capture and self.capture.owner==self.focus then
   self.focus.anchor=self.textanchor self:focusinput(self.focus,x,true)
  elseif self.dragkind=="launch" then
-  if self.launchdragged or abs(x-self.startx)+abs(y-self.starty)>5 then
-   self.launchdragged=true
-   self.launchx=self.draglaunchx+x-self.startx self.launchy=self.draglaunchy+y-self.starty self.overlaydirty=true
-  end
+  self:draglauncher(x,y)
  elseif self.dragkind=="resize" then
   self:dragresizewindow(x,y)
  elseif self.dragkind=="window" then
-  self.resizeanchor=nil
-  local r=self.renderer
-  local margin=clamp(min(self.viewportx,self.viewporty)*.025,5,16)
-  local wx=clamp(self.dragwindowx+x-self.startx,margin,max(margin,self.viewportx-margin-self.w*r.s))-self.basewindowx
-  local wy=clamp(self.dragwindowy+y-self.starty,margin,max(margin,self.viewporty-margin-self.h*r.s))-self.basewindowy
-  if wx~=self.windowx or wy~=self.windowy then self.windowx,self.windowy=wx,wy self.dirty=true end
+  self:dragwindow(x,y)
  elseif self.dragkind=="slider" and self.capture then self:dragvalue(self.capture.owner,x)
  elseif self.dragkind=="scroll" then self:dragscroll(y)
  elseif touch then
@@ -2540,6 +2594,10 @@ function ui:ended(key)
  self.mousex,self.mousey=x,y
  local h,kind=self.capture,self.dragkind
  if kind=="slider" and h then self:dragvalue(h.owner,x) end
+ if kind=="window" then self:dragwindow(x,y) end
+ if kind=="launch" then self:draglauncher(x,y) end
+ if kind=="scroll" then self:dragscroll(y) end
+ if kind=="swipe" and self.active then self:scrollby((self.lasty-y)/self.renderer.s) self.active.scroll=self.active.scrolltarget end
  if kind=="resize" then
   self:dragresizewindow(x,y)
   self:dispatch(self,self.onresize,self.width,self.height,self)
@@ -2847,7 +2905,10 @@ function ui:rendercontent(t,dt,shift,alpha,z,interactive)
  local available=self.clip.b-self.clip.y
  t.scrollmax=max(0,total-available)
  t.scrolltarget=clamp(t.scrolltarget,0,t.scrollmax)
- t.scroll=clamp(approach(self,t.scroll,t.scrolltarget,18,dt),0,t.scrollmax)
+ local old=clamp(t.scroll,0,t.scrollmax)
+ t.scroll=clamp(approach(self,old,t.scrolltarget,18,dt),0,t.scrollmax)
+ if abs(t.scroll-t.scrolltarget)<.12 then t.scroll=t.scrolltarget end
+ if t==self.active and t.scroll~=old then self:showscroll(t) end
  local y=self.clip.y-t.scroll
  for _,n in ipairs(t.nodes) do
   if n:isvisible() then
@@ -2939,7 +3000,9 @@ local function brand(r,slots,x,y,size,color,a,z,clip)
 end
 function ui:startresize(edge)
  local r=self.renderer
- self.dragkind="resize"
+ self.dragkind="resize" self.windowmoving=false
+ self.windowx,self.windowy=r.ox-self.basewindowx,r.oy-self.basewindowy
+ self.visualwindowx,self.visualwindowy=self.windowx,self.windowy
  self.dragresize={edge=edge,x=r.ox,y=r.oy,w=self.w*r.s,h=self.h*r.s,s=r.s}
  self.resizeanchor={left=r.ox,right=r.ox+self.w*r.s,top=r.oy,bottom=r.oy+self.h*r.s,edge=edge}
  self.dirty=true
@@ -3058,8 +3121,16 @@ function ui:renderpanel(dt,a,chromealpha)
   local travel=max(0,sh-thumb)
   local pos=travel*t.scroll/t.scrollmax
   self.scrollstart,self.scrolltravel,self.scrollposition,self.scrollheight=sy,travel,pos,thumb
-  r:box(v.scrollthumb,w-15,sy+pos,3,thumb,1.5,p.muted:Lerp(p.accent,self.scrollhover),a*(.25+self.scrollhover*.55),layers.scroll+1,self.rootclip)
-  self:addhit(self.scrollhit,w-19,sy,12,sh,self.rootclip,interactive)
+  local shown=self.dragkind=="scroll" or self.scrolluntil~=nil
+  self.scrollalpha=approach(self,self.scrollalpha,shown and 1 or 0,shown and 42 or 4.6/self.scrollfade,dt)
+  if not shown and self.scrollalpha<.01 then self.scrollalpha=0 end
+  if self.scrollalpha>0 then
+   local width=3+self.scrollhover*1.5
+   r:box(v.scrollthumb,w-14-width/2,sy+pos,width,thumb,width/2,p.muted:Lerp(p.accent,self.scrollhover*.65),a*incoming*self.scrollalpha*(.52+self.scrollhover*.30),layers.scroll+1,self.rootclip)
+   if self.scrollalpha>.12 then self:addhit(self.scrollhit,w-20,sy,12,sh,self.rootclip,interactive and transition>.72) end
+  end
+ else
+  self.scrollalpha=0 self.scrolluntil=nil self.scrollstart,self.scrolltravel,self.scrollposition,self.scrollheight=nil,nil,nil,nil
  end
  local footx=cx
  local footw=w-footx-21
@@ -3166,7 +3237,9 @@ function ui:setlaunchername(value)
 end
 function ui:setlauncherposition(x,y)
  if self.destroyed then return false end
- self.launchx=finite(x,nil) self.launchy=finite(y,nil) self.overlaydirty=true
+ self.launchx=finite(x,nil) self.launchy=finite(y,nil) self.launchmoving=false
+ if self.dragkind=="launch" then self:cancelpointer() end
+ self.overlaydirty=true
  return true
 end
 function ui:setlauncher(value)
@@ -3209,9 +3282,19 @@ function ui:renderlauncher(r,visuals,dt,a)
  local w=round(min(max(138,tw+71),240,max(1,self.viewportx-margin*2))) local h=round(min(42,max(1,self.viewporty-margin*2)))
  local x=clamp(self.launchx or self.viewportx-w-18,margin,max(margin,self.viewportx-w-margin))
  local y=clamp(self.launchy or self.viewporty-h-18,margin,max(margin,self.viewporty-h-margin))
- self.launchleft,self.launchtop,self.launchw,self.launchh=x,y,w,h
  if self.launchx~=nil then self.launchx=x end
  if self.launchy~=nil then self.launchy=y end
+ if self.launchmoving and self.launchleft and self.launchtop then
+  local factor=1-exp(-self.dragresponse*dt)
+  local lx=clamp(lerp(self.launchleft,x,factor),margin,max(margin,self.viewportx-w-margin))
+  local ly=clamp(lerp(self.launchtop,y,factor),margin,max(margin,self.viewporty-h-margin))
+  if abs(lx-x)<.15 then lx=x end
+  if abs(ly-y)<.15 then ly=y end
+  self.launchmoving=lx~=x or ly~=y
+  if self.launchmoving then self.overlayanimating=true end
+  x,y=lx,ly
+ end
+ self.launchleft,self.launchtop,self.launchw,self.launchh=x,y,w,h
  local clip=setclip(self.overlayclip,0,0,self.viewportx,self.viewporty)
  local fill=p.bg:Lerp(p.frost,.20+self.launchhover*.16-self.launchpress*.10)
  if v.edge and (not v.mask or v.mask.w~=w or v.mask.h~=h) then v.mask=makecapsule(w,h) end
@@ -3304,7 +3387,7 @@ function ui:renderoverlay(dt)
  self:rendernotices(r,dt)
  r:finish()
  if r.rerender then r.rerender=false self.overlaydirty=true end
- self:sethover(self:hit(self.mousex,self.mousey))
+ self:updatehover()
 end
 
 function ui:geometry()
@@ -3326,10 +3409,11 @@ function ui:geometry()
   local ax=anchor.edge:find("left",1,true) and anchor.right-w*scale or anchor.left
   local ay=anchor.edge:find("top",1,true) and anchor.bottom-h*scale or anchor.top
   self.windowx=ax-bx self.windowy=ay-by
+  self.visualwindowx,self.visualwindowy=self.windowx,self.windowy self.windowmoving=false
   if self.dragkind~="resize" and self.visualwidth==self.width and self.visualheight==self.height then self.resizeanchor=nil end
  end
- local ox=clamp(bx+self.windowx,margin,max(margin,vw-margin-w*scale))
- local oy=clamp(by+self.windowy,margin,max(margin,vh-margin-h*scale))-(1-self.openamount)*12*scale
+ local ox=clamp(bx+self.visualwindowx,margin,max(margin,vw-margin-w*scale))
+ local oy=clamp(by+self.visualwindowy,margin,max(margin,vh-margin-h*scale))-(1-self.openamount)*12*scale
  self.basewindowx,self.basewindowy=bx,by
  self.w,self.h=w,h
  return scale,ox,oy
@@ -3381,7 +3465,7 @@ function ui:render(dt)
  self.renderer:finish(self.open and not self.collapsed and self.active or nil)
  if self.renderer.rerender then self.renderer.rerender=false self.dirty=true end
  for i=#self.hits,self.hitcount+1,-1 do self.hits[i]=nil end
- self:sethover(self:hit(self.mousex,self.mousey))
+ self:updatehover()
 end
 function ui:step(dt)
  if self.destroyed or not self.mounted then return end
@@ -3434,8 +3518,25 @@ function ui:step(dt)
   if self.open and not self.collapsed and (n.tab==self.active or n.tab==self.previous) then self.dirty=true end
  end
  if self.destroyed then return end
+ if self.scrolluntil and self.clock>=self.scrolluntil and self.dragkind~="scroll" then self.scrolluntil=nil self.dirty=true end
+ local moved=self:advancewindow(dt)
  if self.dirty or self.animating then self:render(dt)
  else
+  if moved then
+   local _,ox,oy=self:geometry()
+   local shifted,dx,dy=self.renderer:translate(ox,oy)
+   if shifted then
+    if self.active then
+     for _,n in ipairs(self.active.nodes) do if n.textpixel then n.textpixel=n.textpixel+dx end end
+    end
+    local r=self.renderer
+    for _,h in ipairs(self.overlayhits) do
+     h.x,h.y=(h.sx-r.ox)/r.s,(h.sy-r.oy)/r.s
+     h.r,h.b=(h.sr-r.ox)/r.s,(h.sb-r.oy)/r.s
+    end
+    self:updatehover()
+   end
+  end
   for _,n in ipairs(self.liveprogress) do n:renderindeterminate(true) end
  end
  if self.overlaydirty or self.overlayanimating or #self.notifications>0 and self.clock>=(self.nextnotice or 0) then
@@ -3489,7 +3590,7 @@ function ui:stats()
  local overlay=self.overlayrenderer
  local overlayvisible=0
  if overlay then for _,slot in ipairs(overlay.visible) do if slot.used and slot.cache.Visible then overlayvisible=overlayvisible+1 end end end
- return {overlayframes=overlay and overlay.frame or 0,overlayvisible=overlayvisible,overlayallocated=overlay and #overlay.all or 0,overlaywrites=overlay and overlay.propertywrites or 0,notifications=#self.notifications,resizing=self.dragkind=="resize",allocated=#r.all,pooled=pooled,retainedrows=r.retainedrows,visible=visible,connections=#self.connections,scale=r.s,renderframes=r.frame,partialframes=r.partialframes,propertywrites=r.propertywrites,texturewrites=r.texturewrites,visibilitywrites=r.visibilitywrites,wheelevents=self.wheelevents,wheelbound=self.wheelbound==true,zoomlocked=self.zoomstate~=nil,antialias=r.antialias,textbounds=r.probestates[r.font]==true,textmode=r.raster and "raster" or "native",callbackerrors=self.callbackerrors,priorityactive=self:priorityactive(),scheduleractive=scheduler:active(),schedulerbinding=scheduler.bound and "late" or scheduler.connection and "signal" or "idle"}
+ return {translationframes=r.translationframes or 0,scrollopacity=self.scrollalpha,overlayframes=overlay and overlay.frame or 0,overlayvisible=overlayvisible,overlayallocated=overlay and #overlay.all or 0,overlaywrites=overlay and overlay.propertywrites or 0,notifications=#self.notifications,resizing=self.dragkind=="resize",allocated=#r.all,pooled=pooled,retainedrows=r.retainedrows,visible=visible,connections=#self.connections,scale=r.s,renderframes=r.frame,partialframes=r.partialframes,propertywrites=r.propertywrites,texturewrites=r.texturewrites,visibilitywrites=r.visibilitywrites,wheelevents=self.wheelevents,wheelbound=self.wheelbound==true,zoomlocked=self.zoomstate~=nil,antialias=r.antialias,textbounds=r.probestates[r.font]==true,textmode=r.raster and "raster" or "native",callbackerrors=self.callbackerrors,priorityactive=self:priorityactive(),scheduleractive=scheduler:active(),schedulerbinding=scheduler.bound and "late" or scheduler.connection and "signal" or "idle"}
 end
 function ui:unmount()
  self.mounted=false scheduler:detach(self) removeat(windows,self) self:cancelcallbacks() self:unbindwheel() clear(self.liveprogress)
@@ -3497,7 +3598,8 @@ function ui:unmount()
  if self.controltask then pcall(function() task.cancel(self.controltask) end) self.controltask=nil end
  for _,c in ipairs(self.connections) do pcall(function() c:Disconnect() end) end
  clear(self.connections) clear(self.hits)
- self.hitcount=0 self.interactive=false self.hover=nil self.resizeanchor=nil
+ self.hitcount=0 self.interactive=false self.hover=nil self.resizeanchor=nil self:hidescroll()
+ self.windowmoving=false self.visualwindowx,self.visualwindowy=self.windowx,self.windowy self.launchmoving=false
  self:clearnotifications(true)
  clear(self.overlayhits)
  if self.overlayrenderer then
@@ -3628,7 +3730,9 @@ function tab:setfilter(value,owner)
 end
 function tab:scrollto(value,instant)
  if self.destroyed then return false end
- self.scrolltarget=clamp(finite(value,0),0,self.scrollmax)
+ local target=clamp(finite(value,0),0,self.scrollmax)
+ if target~=self.scrolltarget or instant and target~=self.scroll then self.ui:showscroll(self) end
+ self.scrolltarget=target
  if instant then self.scroll=self.scrolltarget end
  self.ui.dirty=true return true
 end
@@ -3655,7 +3759,8 @@ function ui:setsize(w,h)
 end
 function ui:setposition(x,y)
  if self.destroyed then return false end
- self.windowx=finite(x,self.windowx) self.windowy=finite(y,self.windowy) self.resizeanchor=nil self:cancelpointer() self.dirty=true return true
+ self.windowx=finite(x,self.windowx) self.windowy=finite(y,self.windowy)
+ self.visualwindowx,self.visualwindowy=self.windowx,self.windowy self.windowmoving=false self.resizeanchor=nil self:cancelpointer() self.dirty=true return true
 end
 function ui:center() return self:setposition(0,0) end
 function ui:setopacity(value)
