@@ -477,6 +477,46 @@ local function textmask(value,mono)
  return pngmask(width,glyphheight,table.concat(rows))
 end
 
+local noticeicons={
+ info = "a20001100150018001a304bf01a30180015001102100010c016801c301fb0aff01fb01c30168010c1c000110018001ef10ff01ef018001101900015401e707ff01fb01df02cb01df01fb07ff01e7015416000108019f05ff01fb01af0168012c0600012c016801af01fb05ff019f01081300011801c704ff01f3018301180c000118018301f304ff01c701181100011801d704ff01ab01181000011801ab04ff01d701180f00010801c703ff01f701601400016001f703ff01c701080e00019f03ff01f3013c1600013c01f303ff019f0d00015403ff01f7013c1800013c01f703ff01540b00011001e703ff01600b00014002b701400b00016003ff01e701100a00018003ff01ab0b00011801f302ff01f301180b0001ab03ff01800900010c01ef02ff01f301180b00014004ff01400b00011801f302ff01ef010c0800016803ff01830c00011801f302ff01f301180c00018303ff0168080001c302ff01fb01180d00014002b701400d00011801fb02ff01c30700011001fb02ff01af200001af02ff01fb01100600015003ff01682000016803ff01500600018003ff012c2000012c03ff0180060001a302ff01fb0f00012802af01280f0001fb02ff01a3060001bf02ff01df0f0001af02ff01af0f0001df02ff01bf060001bf02ff01cb0f0001bf02ff01bf0f0001cb02ff01bf060001bf02ff01cb0f0001bf02ff01bf0f0001cb02ff01bf060001bf02ff01df0f0001bf02ff01bf0f0001df02ff01bf060001a302ff01fb0f0001bf02ff01bf0f0001fb02ff01a30600018003ff012c0e0001bf02ff01bf0e00012c03ff01800600015003ff01680e0001bf02ff01bf0e00016803ff01500600011001fb02ff01af0e0001bf02ff01bf0e0001af02ff01fb0110070001c302ff01fb01180d0001bf02ff01bf0d00011801fb02ff01c30800016803ff01830d0001bf02ff01bf0d00018303ff01680800010c01ef02ff01f301180c0001bf02ff01bf0c00011801f302ff01ef010c0900018003ff01ab0c0001af02ff01af0c0001ab03ff01800a00011001e703ff01600b00012802af01280b00016003ff01e701100b00015403ff01f7013c1800013c01f703ff01540d00019f03ff01f3013c1600013c01f303ff019f0e00010801c703ff01f701601400016001f703ff01c701080f00011801d704ff01ab01181000011801ab04ff01d701181100011801c704ff01f3018301180c000118018301f304ff01c7011813000108019f05ff01fb01af0168012c0600012c016801af01fb05ff019f01081600015401e707ff01fb01df02cb01df01fb07ff01e7015419000110018001ef10ff01ef018001101c00010c016801c301fb0aff01fb01c30168010c210001100150018001a304bf01a3018001500110a200",
+ success = "a20001100150018001a304bf01a30180015001102100010c016801c301fb0aff01fb01c30168010c1c000110018001ef10ff01ef018001101900015401e707ff01fb01df02cb01df01fb07ff01e7015416000108019f05ff01fb01af0168012c0600012c016801af01fb05ff019f01081300011801c704ff01f3018301180c000118018301f304ff01c701181100011801d704ff01ab01181000011801ab04ff01d701180f00010801c703ff01f701601400016001f703ff01c701080e00019f03ff01f3013c1600013c01f303ff019f0d00015403ff01f7013c1800013c01f703ff01540b00011001e703ff01601a00016003ff01e701100a00018003ff01ab1c0001ab03ff01800900010c01ef02ff01f30118170002300300011801f302ff01ef010c0800016803ff01831700018f02ff01780300018303ff0168080001c302ff01fb01181600018f03ff01bf0300011801fb02ff01c30700011001fb02ff01af1600018f04ff0178040001af02ff01fb01100600015003ff01681500018f04ff018f0500016803ff01500600018003ff012c1400018f04ff018f0600012c03ff0180060001a302ff01fb1400018f04ff018f080001fb02ff01a3060001bf02ff01df0600017801bf01780a00018f04ff018f090001df02ff01bf060001bf02ff01cb0500013003ff018f0800018f04ff018f0a0001cb02ff01bf060001bf02ff01cb0500013004ff018f0600018f04ff018f0b0001cb02ff01bf060001bf02ff01df0600018f04ff018f0400018f04ff018f0c0001df02ff01bf060001a302ff01fb0700018f04ff018f0200018f04ff018f0d0001fb02ff01a30600018003ff012c0700018f04ff028f04ff018f0d00012c03ff01800600015003ff01680800018f08ff018f0e00016803ff01500600011001fb02ff01af0900018f06ff018f0f0001af02ff01fb0110070001c302ff01fb01180900018f04ff018f0f00011801fb02ff01c30800016803ff01830a00018f02ff018f1000018303ff01680800010c01ef02ff01f301180a0002301000011801f302ff01ef010c0900018003ff01ab1c0001ab03ff01800a00011001e703ff01601a00016003ff01e701100b00015403ff01f7013c1800013c01f703ff01540d00019f03ff01f3013c1600013c01f303ff019f0e00010801c703ff01f701601400016001f703ff01c701080f00011801d704ff01ab01181000011801ab04ff01d701181100011801c704ff01f3018301180c000118018301f304ff01c7011813000108019f05ff01fb01af0168012c0600012c016801af01fb05ff019f01081600015401e707ff01fb01df02cb01df01fb07ff01e7015419000110018001ef10ff01ef018001101c00010c016801c301fb0aff01fb01c30168010c210001100150018001a304bf01a3018001500110a200",
+ warning = "d70002202c000124019f02ff019f01242900018701f704ff01f701872700016408ff01642500011001eb03ff02e303ff01eb01102400018f03ff01a7020801a703ff018f2300012801fb02ff01ef01140200011401ef02ff01fb0128220001bb03ff01700400017003ff01bb2100015403ff01d701040400010401d703ff01541f00010801df03ff01440600014403ff01df01081e00017c03ff01ab080001ab03ff017c1d00012001f702ff01f701200800012001f702ff01f701201c0001a703ff01830300012802af01280300018303ff01a71b00014003ff01df0108030001af02ff01af0300010801df03ff01401900010401d303ff0158040001bf02ff01bf0400015803ff01d301041800016803ff01bf050001bf02ff01bf050001bf03ff01681700011401ef02ff01fb012c050001bf02ff01bf0500012c01fb02ff01ef01141600019703ff0197060001bf02ff01bf0600019703ff01971500013001fb02ff01eb0110060001bf02ff01bf0600011001eb02ff01fb0130140001c303ff0168070001bf02ff01bf0700016803ff01c31300015c03ff01cf0104070001bf02ff01bf0700010401cf03ff015c1100010c01e303ff013c080001bf02ff01bf0800013c03ff01e3010c1000018303ff01a3090001af02ff01af090001a303ff01830f00012401f702ff01f3011c0900012802af01280900011c01f302ff01f701240e0001af03ff017c1800017c03ff01af0d00014803ff01db01081800010801db03ff01480b00010401d703ff01500c00020c0c00015003ff01d701040a00017403ff01b70c00016802f701680c0001b703ff01740900011801ef02ff01fb01280b00010c01f702ff01f7010c0b00012801fb02ff01ef01180800019f03ff018b0c00010c01f702ff01f7010c0c00018b03ff019f0700013803ff01e701100d00016802f701680d00011001e703ff0138060001af03ff01600f00020c0f00016003ff01af060001db02ff01d7220001d702ff01db060001eb02ff01cb01042000010401cb02ff01eb060004ff01db20bf01db04ff0600019f28ff019f06000104017401fb24ff01fb017401040800013001af22bf01af0130ff002600",
+ error = "a20001100150018001a304bf01a30180015001102100010c016801c301fb0aff01fb01c30168010c1c000110018001ef10ff01ef018001101900015401e707ff01fb01df02cb01df01fb07ff01e7015416000108019f05ff01fb01af0168012c0600012c016801af01fb05ff019f01081300011801c704ff01f3018301180c000118018301f304ff01c701181100011801d704ff01ab01181000011801ab04ff01d701180f00010801c703ff01f701601400016001f703ff01c701080e00019f03ff01f3013c1600013c01f303ff019f0d00015403ff01f7013c1800013c01f703ff01540b00011001e703ff01601a00016003ff01e701100a00018003ff01ab1c0001ab03ff01800900010c01ef02ff01f301180500012802af01280a00012802af01280500011801f302ff01ef010c0800016803ff0183060001af02ff01e701280800012801e702ff01af0600018303ff0168080001c302ff01fb0118060001af03ff01e701280600012801e703ff01af0600011801fb02ff01c30700011001fb02ff01af0700012801e703ff01e701280400012801e703ff01e70128070001af02ff01fb01100600015003ff01680800012801e703ff01e701280200012801e703ff01e701280800016803ff01500600018003ff012c0900012801e703ff01e7022801e703ff01e701280900012c03ff0180060001a302ff01fb0b00012801e703ff02e703ff01e701280b0001fb02ff01a3060001bf02ff01df0c00012801e706ff01e701280c0001df02ff01bf060001bf02ff01cb0d00012801e704ff01e701280d0001cb02ff01bf060001bf02ff01cb0d00012801e704ff01e701280d0001cb02ff01bf060001bf02ff01df0c00012801e706ff01e701280c0001df02ff01bf060001a302ff01fb0b00012801e703ff02e703ff01e701280b0001fb02ff01a30600018003ff012c0900012801e703ff01e7022801e703ff01e701280900012c03ff01800600015003ff01680800012801e703ff01e701280200012801e703ff01e701280800016803ff01500600011001fb02ff01af0700012801e703ff01e701280400012801e703ff01e70128070001af02ff01fb0110070001c302ff01fb0118060001af03ff01e701280600012801e703ff01af0600011801fb02ff01c30800016803ff0183060001af02ff01e701280800012801e702ff01af0600018303ff01680800010c01ef02ff01f301180500012802af01280a00012802af01280500011801f302ff01ef010c0900018003ff01ab1c0001ab03ff01800a00011001e703ff01601a00016003ff01e701100b00015403ff01f7013c1800013c01f703ff01540d00019f03ff01f3013c1600013c01f303ff019f0e00010801c703ff01f701601400016001f703ff01c701080f00011801d704ff01ab01181000011801ab04ff01d701181100011801c704ff01f3018301180c000118018301f304ff01c7011813000108019f05ff01fb01af0168012c0600012c016801af01fb05ff019f01081600015401e707ff01fb01df02cb01df01fb07ff01e7015419000110018001ef10ff01ef018001101c00010c016801c301fb0aff01fb01c30168010c210001100150018001a304bf01a3018001500110a200",
+ message = "fa00015001af18bf01b3015c010810000108016c01db1cff01f3019b01380d00017801ef21ff017c0b00014006ff01cf16bf01c705ff01f701280a0001bf03ff01fb01a301301800011c017c01db03ff01bf0900014003ff01c701181c00010801d703ff0160080001bf03ff01401e00014003ff01eb01100600013003ff01bf2000019f03ff01400600014003ff01502000014003ff01400600014003ff01402000014003ff01400600014003ff01402000014003ff01400600014003ff01402000014003ff01400600014003ff01402000014003ff01400600014003ff01402000014003ff01400600014003ff014005000124029f012405000124029f012405000124029f01240500014003ff01400600014003ff01400400010801e302ff01e301080300010801e302ff01e301080300010801e302ff01e301080400014003ff01400600014003ff01400400013004ff01300300013004ff01300300013004ff01300400014003ff01400600014003ff01400400010801e302ff01e301080300010801e302ff01e301080300010801e302ff01e301080400014003ff01400600014003ff014005000124029f012405000124029f012405000124029f01240500014003ff01400600014003ff01402000014003ff01400600014003ff01402000014003ff01400600014003ff01402000014003ff01400600014003ff01402000014003ff01400600014003ff01402000014003ff01400600014003ff01502000015c03ff01400600013003ff01bf1f00010c01e303ff0130070001bf03ff01401e00018f03ff01af0800014003ff01c7011c1b000108016401fb02ff01f3011c090001bf03ff01fb01ab013c080001300e400148019b01f304ff01700a00014006ff01780500011401ab15ff01cb01040b00017801eb04ff01bf0400016001ef15ff01b701280d000108016401e702ff01bf0200012001b314ff01db017c011c110001bf02ff01bf0100016c01f304ff01e301600e400134140001bf02ff01d701c305ff019f0110240001bf07ff01df0144260001bf05ff01fb0193010c270001bf04ff01d70138290001af02ff01fb018301082a00012802af0130e300",
+ reward = "a600012802af01282c0001c302ff01c32b00015004ff01502900010401d704ff01d701042800016006ff01602700010801e302ff02fb02ff01e301082600017403ff029f03ff01742500011001ef02ff01f7022001f702ff01ef01102400018703ff018f0200018f03ff01872300011801f702ff01ef01100200011001ef02ff01f701182200019b03ff01800400018003ff019b2100012c01fb02ff01e701080400010801e702ff01fb012c1a0001040130015c018b01b701eb04ff01680600016804ff01eb01b7018b015c013001040f000118014c017401a701cf01fb08ff01db01040600010401db08ff01fb01cf01a70174014c01180800013c01e30dff01fb01500800015001fb0dff01e3013c060001c70aff01ef01bf018f016801280a0001280168018f01bf01ef0aff01c7060001a304ff01fb01d301ab0178014c011c1400011c014c017801ab01d301fb04ff01a30600011801d703ff01e701281c00012801e703ff01d701180700011801d703ff01e701281a00012801e703ff01d701180900011801db03ff01e701181800011801e703ff01db01180b00012801e703ff01d701181600011801d703ff01e701280d00012801e703ff01d701181400011801d703ff01e701280f00012801eb03ff01d3010c1200010c01d303ff01eb01281100013c01f303ff01c3010c1000010c01c303ff01f3013c1300013c01f303ff019b1000019b03ff01f3013c1500013c01f702ff01c7100001c702ff01f7013c170001f702ff01a7100001a702ff01f71700011c03ff01871000018703ff011c1600014003ff01641000016403ff01401600016403ff01401000014003ff01641600018703ff011c070002300700011c03ff0187160001a702ff01f70600015001c302ff01c30150060001f702ff01a7160001cb02ff01d30400015001cf06ff01cf0150040001d302ff01cb160001ef02ff01b301000104016001d30aff01d301600104010001b302ff01ef1500011003ff0193016001db06ff02bf06ff01db0160019303ff0110140001340aff01af013c0200013c01af0aff01341400015808ff01af01300600013001af08ff01581400017805ff01fb019f01280a000128019f01fb05ff01781400017c03ff01fb019f01240e000124019f01fb03ff017c1400011801c701f3018f011812000118018f01f301c70118fa00",
+ settings = "dc00011c0240011c2a00013c01c704ff01c7013c2700017001fb06ff01fb01702500013c01fb08ff01fb013c240001c703ff01c3025c01c303ff01c71000012801af12bf03ff01c301040200010401c303ff06bf01af0128080001af16ff015c0400015c0aff01af080001af16ff015c0400015c0aff01af0800012801af12bf03ff01c301040200010401c303ff06bf01af01281c0001c703ff01c3025c01c303ff01c72400013c01fb08ff01fb013c2500017001fb06ff01fb01702700013c01c704ff01c7013c1d00011c0240011c0900011c0240011c1d00013c01c704ff01c7013c2700017001fb06ff01fb01702500013c01fb08ff01fb013c240001c703ff01c3025c01c303ff01c71d00012801af05bf03ff01c301040200010401c303ff13bf01af0128080001af09ff015c0400015c17ff01af080001af09ff015c0400015c17ff01af0800012801af05bf03ff01c301040200010401c303ff13bf01af01280f0001c703ff01c3025c01c303ff01c72400013c01fb08ff01fb013c2500017001fb06ff01fb01702700013c01c704ff01c7013c2a00011c0240011c0900011c0240011c2a00013c01c704ff01c7013c2700017001fb06ff01fb01702500013c01fb08ff01fb013c240001c703ff01c3025c01c303ff01c71000012801af12bf03ff01c301040200010401c303ff06bf01af0128080001af16ff015c0400015c0aff01af080001af16ff015c0400015c0aff01af0800012801af12bf03ff01c301040200010401c303ff06bf01af01281c0001c703ff01c3025c01c303ff01c72400013c01fb08ff01fb013c2500017001fb06ff01fb01702700013c01c704ff01c7013c2a00011c0240011cd000"
+}
+local noticemasks={}
+local function noticemask(kind)
+ local mask=noticemasks[kind]
+ if mask then return mask end
+ local encoded=noticeicons[kind]
+ if not encoded then return end
+ local raw=encoded:gsub("(%x%x)(%x%x)",function(n,a) return string.rep(string.char(round(tonumber(a,16)*31/255)),tonumber(n,16)) end)
+ if #raw~=48*48 then return end
+ local rows={}
+ for y=1,48 do rows[y]="\0"..raw:sub((y-1)*48+1,y*48) end
+ mask=pngmask(48,48,table.concat(rows)) noticemasks[kind]=mask
+ return mask
+end
+local capsulemask
+local function makecapsule(w,h)
+ local rows={}
+ for y=0,h-1 do
+  local row={"\0"}
+  for x=0,w-1 do
+   local dx=max(0,abs(x+.5-w/2)-max(0,(w-h)/2))
+   local edge=min(h/2,w/2)-math.sqrt(dx*dx+(y+.5-h/2)^2)
+   row[#row+1]=string.char(round(clamp(edge+.5,0,1)*31))
+  end
+  rows[#rows+1]=table.concat(row)
+ end
+ return pngmask(w,h,table.concat(rows))
+end
+local function noticeplate()
+ if not capsulemask then capsulemask=makecapsule(278,52) end
+ return capsulemask
+end
 local layers={shadow=0,panel=10,chrome=30,old=60,content=100,scroll=140,loader=170,launcher=190}
 local renderer={}
 renderer.__index=renderer
@@ -1013,7 +1053,7 @@ function renderer:destroy()
 end
 local ui,tab,control={},{},{}
 ui.__index,tab.__index,control.__index=ui,tab,control
-local library={themes=themes,version="8.0.0"}
+local library={themes=themes,version="9.0.0"}
 local broker={}
 broker.__index=broker
 local renderjob={}
@@ -1257,9 +1297,19 @@ local function digits(step)
 end
 local function construct(config,holder)
  config=config or {}
- local self=setmetatable({title=tostring(config.title or "Veylark"),subtitle=tostring(config.subtitle or ""),footer=tostring(config.footer or ""),tabs={},owned={},connections={},hits={},hitcount=0,clip={},tabclip={},rootclip={},jobs={},dirty=true,animating=true,clock=0,loadtime=0,loading=not (config.loading==false),loadduration=clamp(finite(config.loadduration,1.65),.35,8),open=true,openamount=1,scale=clamp(finite(config.scale,1),.55,1.7),autoscale=config.autoscale~=false,width=clamp(finite(config.width,650),300,880),height=clamp(finite(config.height,590),280,1000),offsetx=finite(config.inputoffsetx,0),offsety=finite(config.inputoffsety,0),key=config.key or Enum.KeyCode.RightAlt,taboffset=0,tabtarget=0,indicatorx=0,indicatory=0,indicatorw=0,indicatorh=0,transition=1,viewportx=0,viewporty=0,mousex=-10000,mousey=-10000,status="Ready",destroyed=false},ui)
+ local self=setmetatable({title=tostring(config.title or config.name or "Veylark"),subtitle=tostring(config.subtitle or ""),footer=tostring(config.footer or ""),tabs={},owned={},connections={},hits={},hitcount=0,clip={},tabclip={},rootclip={},jobs={},dirty=true,animating=true,clock=0,loadtime=0,loading=not (config.loading==false),loadduration=clamp(finite(config.loadduration,1.65),.35,8),open=true,openamount=1,scale=clamp(finite(config.scale,1),.55,1.7),autoscale=config.autoscale~=false,width=clamp(finite(config.width,650),300,880),height=clamp(finite(config.height,590),280,1000),offsetx=finite(config.inputoffsetx,0),offsety=finite(config.inputoffsety,0),key=config.key or Enum.KeyCode.RightAlt,taboffset=0,tabtarget=0,indicatorx=0,indicatory=0,indicatorw=0,indicatorh=0,transition=1,viewportx=0,viewporty=0,mousex=-10000,mousey=-10000,status="Ready",destroyed=false},ui)
  holder[1]=self
- self.launchlabel=self.title.."  /  Open"
+ self.launchcustom=config.launchername~=nil
+ self.launchlabel=tostring(config.launchername or self.title)
+ self.launcherenabled=config.launcher~=false
+ self.launchx=finite(config.launcherx,nil) self.launchy=finite(config.launchery,nil)
+ self.overlaydirty=true self.overlayanimating=false self.overlayhits={} self.overlayclip={}
+ self.notifications={} self.notificationserial=0 self.noticescale=clamp(finite(config.notificationscale,1.125),.6,2)
+ self.noticeduration=clamp(finite(config.notificationduration,5),.6,60)
+ self.noticeprogress=config.notificationprogress==true self.noticeenabled=config.notifications~=false
+ self.resizable=config.resizable~=false self.onresize=config.onresize
+ self.visualwidth,self.visualheight=self.width,self.height
+ self.resizeamount=0 self.resizehits={}
  self.trafficlights=config.trafficlights~=false
  self.collapsed=false self.collapseamount=0
  self.windowx,self.windowy=0,0
@@ -1293,12 +1343,16 @@ local function construct(config,holder)
  local function square() return r:take("Square",o) end
  local function text() return r:take("Text",o) end
  local function circle(b) return r:shape(o,b or 9) end
- self.v={border=box(21),panel=box(20),specular=square(),brand=box(7),brandbars={square(),square(),square()},title=text(),subtitle=text(),close=box(7),closeline=square(),divider=square(),rail=box(14),contentpane=box(14),navcaption=text(),pagetitle=text(),tabtrack=box(9),indicator=box(9),indicatorline=box(2),left=box(6),right=box(6),lefttext=text(),righttext=text(),scrollthumb=box(3),footerline=square(),footer=text(),status=text(),statusdot=circle(3),launch=box(18),launchtext=text(),launchdot=circle(5),loadtitle=text(),loadstage=text(),loadtrack=box(3),loadfill=box(3),loadtrace={lines={square(),square(),square(),square()},arcs={{},{},{},{}},cache={},owner=o}}
+ self.v={border=box(21),panel=box(20),specular=square(),brand=box(7),brandbars={square(),square(),square()},title=text(),subtitle=text(),close=box(7),closeline=square(),divider=square(),rail=box(14),contentpane=box(14),navcaption=text(),pagetitle=text(),tabtrack=box(9),indicator=box(9),indicatorline=box(2),left=box(6),right=box(6),lefttext=text(),righttext=text(),scrollthumb=box(3),footerline=square(),footer=text(),status=text(),statusdot=circle(3),loadtitle=text(),loadstage=text(),loadtrack=box(3),loadfill=box(3),loadtrace={lines={square(),square(),square(),square()},arcs={{},{},{},{}},cache={},owner=o}}
  if config.softshadow~=false then
   self.v.softshadow=r:shadowgroup(o)
  end
  if not self.v.softshadow then self.v.shadow=box(25) self.v.shadowmid=box(22) self.v.shadowinner=box(20) end
  self.closehit=makehit("close",self)
+ for _,edge in ipairs({"left","right","top","bottom","topleft","topright","bottomleft","bottomright"}) do
+  self.resizehits[edge]=makehit("resize",self,edge)
+ end
+ self.v.resizehandles={box(2),box(2),box(2),box(2)}
  self.destroyhit=makehit("destroy",self)
  self.collapsehit=makehit("collapse",self)
  self.titlehit=makehit("titlebar",self)
@@ -1307,7 +1361,9 @@ local function construct(config,holder)
   t.hit=hit t.dot=r.raster and r:take("Image",o) or circle(7) t.mark=text()
   if r.raster then t.fallback=circle(7) end
  end
- self.launchhit=makehit("launch",self)
+ self.launchhit=makehit("launch",self) self.launchhit.overlay=true
+ self.overlayconfig={font=self.renderer.font,invert=self.renderer.invert,fontwidth=self.renderer.fontwidth,fontheight=self.renderer.fontheight,antialias=config.antialias,textmode=config.textmode}
+ self.overlayz=floor(finite(config.overlayzindex,self.renderer.z+300))
  self.scrollhit=makehit("scroll",self)
  self.lefthit=makehit("tableft",self)
  self.righthit=makehit("tabright",self)
@@ -1333,13 +1389,13 @@ function ui:settheme(theme,instant)
  self.targetpalette=target
  self.themename=type(theme)=="string" and theme:lower() or "custom"
  if instant then self.palette=copy(target) self.textpalette=target self.themefrom=nil else self.themefrom=copy(self.palette) self.themeelapsed=0 end
- self.dirty=true
+ self.dirty=true self.overlaydirty=true
  return true
 end
 function ui:setscale(value)
  if self.destroyed then return end
  local nextscale=clamp(finite(value,self.scale),.55,1.7)
- if nextscale~=self.scale then self.scale=nextscale self.dirty=true end
+ if nextscale~=self.scale then self.resizeanchor=nil if self.dragkind=="resize" then self:cancelpointer() end self.scale=nextscale self.dirty=true end
 end
 function ui:setstatus(value)
  if self.destroyed then return end
@@ -1350,8 +1406,8 @@ function ui:setopen(value)
  if self.destroyed then return end
  value=not not value
  if self.open==value then return end
- self.open=value
- if not value then self:restorezoom() self:blur(false,true) self:cancelpointer() end
+ self.open=value self.overlaydirty=true
+ if not value then self:restorezoom() self:blur(false,true) self:cancelpointer() self.resizeanchor=nil end
  self.dirty=true
 end
 function ui:toggle() self:setopen(not self.open) end
@@ -1366,7 +1422,7 @@ function ui:setcollapsed(value)
  value=not not value
  if value==self.collapsed then return end
  self.collapsed=value
- if self.collapsed then self:restorezoom() self:blur(false,true) self:cancelpointer() end
+ if self.collapsed then self:restorezoom() self:blur(false,true) self:cancelpointer() self.resizeanchor=nil end
  self.dirty=true
 end
 
@@ -1855,6 +1911,10 @@ function ui:localpoint(x,y)
 end
 function ui:hit(x,y)
  if self.viewportstale or not self.windowfocused then return end
+ for i=#self.overlayhits,1,-1 do
+  local h=self.overlayhits[i]
+  if x>=h.sx and y>=h.sy and x<h.sr and y<h.sb then return h end
+ end
  x,y=self:localpoint(x,y)
  for i=self.hitcount,1,-1 do
   local h=self.hits[i]
@@ -1868,10 +1928,16 @@ function ui:incontent(x,y)
  return x>=c.x and x<c.r and y>=c.y and y<c.b
 end
 function ui:sethover(h)
- if self.hover~=h then self.hover=h self.dirty=true end
+ if self.hover~=h then
+  local old=self.hover self.hover=h
+  if old and old.overlay or h and h.overlay then self.overlaydirty=true end
+  if old and not old.overlay or h and not h.overlay then self.dirty=true end
+ end
 end
 function ui:cancelpointer()
- self.capture=nil self.pointer=nil self.dragkind=nil self.dragleft=nil self.dragwidth=nil self.textanchor=nil self.dirty=true
+ local overlay=self.capture and self.capture.overlay
+ self.capture=nil self.pointer=nil self.dragkind=nil self.dragleft=nil self.dragwidth=nil self.textanchor=nil self.dragresize=nil
+ if overlay then self.overlaydirty=true else self.dirty=true end
 end
 function ui:scrollby(amount)
  local t=self.active
@@ -2321,6 +2387,9 @@ function ui:activate(h,x)
  elseif kind=="collapse" then self:setcollapsed(not self.collapsed)
  elseif kind=="close" then self:setopen(false)
  elseif kind=="launch" then self:setopen(true)
+ elseif kind=="notification" then
+  local item=self.notifications[1]
+  if item and item==h.notice then item:dismiss("clicked") end
  elseif kind=="tab" then self:select(n)
  elseif kind=="tableft" then self.tabtarget=max(0,self.tabtarget-95) self.manualtabs=true self.dirty=true
  elseif kind=="tabright" then self.tabtarget=min(self.tabmax,self.tabtarget+95) self.manualtabs=true self.dirty=true
@@ -2388,8 +2457,12 @@ function ui:began(key,processed)
   if self:focusinput(hit.owner,x,shift) then
    self.dragkind="text" self.textanchor=hit.owner.anchor or hit.owner.caretindex self.nexttextscroll=self.clock+.10
   else self:cancelpointer() end
+ elseif hit and hit.kind=="launch" then
+  self.dragkind="launch" self.draglaunchx,self.draglaunchy=self.launchleft,self.launchtop self.launchdragged=false
+ elseif hit and hit.kind=="resize" then
+  self:startresize(hit.index)
  elseif hit and hit.kind=="titlebar" then
-  self.dragkind="window"
+  self.dragkind="window" self.resizeanchor=nil
   self.dragwindowx,self.dragwindowy=self.renderer.ox,self.renderer.oy
  elseif hit and hit.kind=="slider" then
   local r=self.renderer
@@ -2402,7 +2475,7 @@ function ui:began(key,processed)
   if ly<self.scrollstart+self.scrollposition or ly>self.scrollstart+self.scrollposition+self.scrollheight then self.scrollgrab=self.scrollheight/2 end
   self:dragscroll(y)
  end
- self.dirty=true
+ if hit and hit.overlay then self.overlaydirty=true else self.dirty=true end
 end
 function ui:changed(key)
  if self.destroyed or self.viewportstale or not self.windowfocused then return end
@@ -2432,7 +2505,15 @@ function ui:changed(key)
  if not self.pointer then return end
  if self.dragkind=="text" and self.focus and self.capture and self.capture.owner==self.focus then
   self.focus.anchor=self.textanchor self:focusinput(self.focus,x,true)
+ elseif self.dragkind=="launch" then
+  if self.launchdragged or abs(x-self.startx)+abs(y-self.starty)>5 then
+   self.launchdragged=true
+   self.launchx=self.draglaunchx+x-self.startx self.launchy=self.draglaunchy+y-self.starty self.overlaydirty=true
+  end
+ elseif self.dragkind=="resize" then
+  self:dragresizewindow(x,y)
  elseif self.dragkind=="window" then
+  self.resizeanchor=nil
   local r=self.renderer
   local margin=clamp(min(self.viewportx,self.viewporty)*.025,5,16)
   local wx=clamp(self.dragwindowx+x-self.startx,margin,max(margin,self.viewportx-margin-self.w*r.s))-self.basewindowx
@@ -2459,7 +2540,13 @@ function ui:ended(key)
  self.mousex,self.mousey=x,y
  local h,kind=self.capture,self.dragkind
  if kind=="slider" and h then self:dragvalue(h.owner,x) end
+ if kind=="resize" then
+  self:dragresizewindow(x,y)
+  self:dispatch(self,self.onresize,self.width,self.height,self)
+ end
+ local launchclick=kind=="launch" and not self.launchdragged and abs(x-self.startx)+abs(y-self.starty)<=5
  self:cancelpointer()
+ if launchclick and h and self:hit(x,y)==h then self:activate(h,x) end
  if kind=="press" and h and self:hit(x,y)==h then self:activate(h,x) end
  if self.destroyed then return end
  if touch then self.mousex,self.mousey=-10000,-10000 self:sethover(nil) else self:sethover(self:hit(x,y)) end
@@ -2850,6 +2937,60 @@ local function brand(r,slots,x,y,size,color,a,z,clip)
   r:rect(slots[i],x+size*.24+(i-1)*size*.20,y+(size-h)/2,bw,h,color,a,z,clip)
  end
 end
+function ui:startresize(edge)
+ local r=self.renderer
+ self.dragkind="resize"
+ self.dragresize={edge=edge,x=r.ox,y=r.oy,w=self.w*r.s,h=self.h*r.s,s=r.s}
+ self.resizeanchor={left=r.ox,right=r.ox+self.w*r.s,top=r.oy,bottom=r.oy+self.h*r.s,edge=edge}
+ self.dirty=true
+end
+function ui:dragresizewindow(x,y)
+ local d=self.dragresize
+ if not d then return end
+ local edge=d.edge
+ local margin=clamp(min(self.viewportx,self.viewporty)*.025,5,16)
+ local left=edge:find("left",1,true)~=nil local right=edge:find("right",1,true)~=nil
+ local top=edge:find("top",1,true)~=nil local bottom=edge:find("bottom",1,true)~=nil
+ local dx,dy=x-self.startx,y-self.starty
+ local w,h=d.w/d.s,d.h/d.s
+ if left or right then
+  local limit=(left and d.x+d.w-margin or self.viewportx-margin-d.x)/d.s
+  w=clamp((d.w+(left and -dx or dx))/d.s,min(300,limit),max(min(300,limit),min(880,limit)))
+ end
+ if top or bottom then
+  local limit=(top and d.y+d.h-margin or self.viewporty-margin-d.y)/d.s
+  h=clamp((d.h+(top and -dy or dy))/d.s,min(280,limit),max(min(280,limit),min(1000,limit)))
+ end
+ self.width,self.height=w,h self.dirty=true
+end
+function ui:renderresize(dt,a,interactive)
+ local r,p,w,h=self.renderer,self.palette,self.w,self.h
+ local edge=self.capture and self.capture.kind=="resize" and self.capture.index or self.hover and self.hover.kind=="resize" and self.hover.index
+ if not self.resizable or not interactive or self.collapsed or self.collapseamount>.03 then edge=nil end
+ if edge then self.resizeedge=edge end
+ self.resizeamount=approach(self,self.resizeamount,edge and 1 or 0,22,dt)
+ if self.resizable and interactive and not self.collapsed and self.collapseamount<.03 then
+  local e,c=9,16
+  local t=self.resizehits
+  self:addhit(t.left,0,c,e,h-c*2,self.rootclip,true)
+  self:addhit(t.right,w-e,c,e,h-c*2,self.rootclip,true)
+  self:addhit(t.top,c,0,w-c*2,e,self.rootclip,true)
+  self:addhit(t.bottom,c,h-e,w-c*2,e,self.rootclip,true)
+  self:addhit(t.topleft,0,0,c,c,self.rootclip,true)
+  self:addhit(t.topright,w-c,0,c,c,self.rootclip,true)
+  self:addhit(t.bottomleft,0,h-c,c,c,self.rootclip,true)
+  self:addhit(t.bottomright,w-c,h-c,c,c,self.rootclip,true)
+ end
+ edge=self.resizeedge
+ if not edge or self.resizeamount<=.003 then return end
+ local v=self.v.resizehandles
+ local color=p.accent local alpha=a*self.resizeamount*(self.dragkind=="resize" and .9 or .55)
+ local horizontal=42 local vertical=42 local thick=2/r.s
+ if edge:find("left",1,true) then r:box(v[1],3,(h-vertical)/2,thick,vertical,1,color,alpha,layers.scroll+5,self.rootclip) end
+ if edge:find("right",1,true) then r:box(v[2],w-3-thick,(h-vertical)/2,thick,vertical,1,color,alpha,layers.scroll+5,self.rootclip) end
+ if edge:find("top",1,true) then r:box(v[3],(w-horizontal)/2,3,horizontal,thick,1,color,alpha,layers.scroll+5,self.rootclip) end
+ if edge:find("bottom",1,true) then r:box(v[4],(w-horizontal)/2,h-3-thick,horizontal,thick,1,color,alpha,layers.scroll+5,self.rootclip) end
+end
 function ui:renderpanel(dt,a,chromealpha)
  if a<=.003 then self.interactive=false return end
  local r,v,p,w,h=self.renderer,self.v,self.palette,self.w,self.h
@@ -2945,23 +3086,234 @@ function ui:renderloader(a)
  r:box(v.loadfill,x,y+42,cw*ease(progress),4,2,p.accent,a*t,z+3,self.rootclip)
  r:text(v.loadstage,progress<.98 and "Preparing interface" or "Ready",11,x,y+65,cw,self.textpalette.muted,a*t,z+3,self.rootclip,"center")
 end
-function ui:renderlauncher(a)
- if a<=.003 then return end
- local r,v,p=self.renderer,self.v,self.palette
- local w,h=144,36
- local x,y=(self.w-w)/2,6
- r:box(v.launch,x,y,w,h,17,p.surface:Lerp(p.hover,self.launchhover*.75+self.launchpress*.25),a,layers.launcher,self.rootclip)
- r:circle(v.launchdot,x+17,y+18,4,p.accent,a,layers.launcher+1,self.rootclip)
- r:text(v.launchtext,self.launchlabel,12,x+29,y+18,w-36,self.textpalette.text,a,layers.launcher+2,self.rootclip)
- self:addhit(self.launchhit,x,y,w,h,self.rootclip,not self.open and self.openamount<.12)
+local noticefallback={info="i",success="+",warning="!",error="x",message="...",reward="+",settings="="}
+local function noticecolor(p,kind)
+ if kind=="success" then return p.good end
+ if kind=="warning" then return p.trafficmin end
+ if kind=="error" then return p.danger end
+ if kind=="reward" then return p.accent:Lerp(p.good,.38) end
+ if kind=="message" then return p.accent:Lerp(p.text,.15) end
+ return p.accent
 end
+local function overlaysmooth(self,value,target,rate,dt)
+ if abs(value-target)<.002 then return target end
+ local nextvalue=lerp(value,target,1-exp(-rate*dt))
+ if abs(nextvalue-target)<.002 then return target end
+ self.overlayanimating=true
+ return nextvalue
+end
+function ui:ensureoverlay()
+ if self.overlayrenderer then return self.overlayrenderer,self.overlayvisuals end
+ local c=self.overlayconfig
+ local r=renderer.new(self.overlayz,c.font,c.invert,c.fontwidth,c.fontheight,c.antialias,c.textmode)
+ self.overlayrenderer=r self.overlayvisuals={}
+ return r,self.overlayvisuals
+end
+function ui:overlayhit(hit,x,y,w,h,s)
+ hit.sx,hit.sy,hit.sr,hit.sb=x*s,y*s,(x+w)*s,(y+h)*s
+ local r=self.renderer
+ hit.x,hit.y=(hit.sx-r.ox)/r.s,(hit.sy-r.oy)/r.s
+ hit.r,hit.b=(hit.sr-r.ox)/r.s,(hit.sb-r.oy)/r.s
+ self.overlayhits[#self.overlayhits+1]=hit
+end
+function ui:removenotice(item,reason,silent)
+ if not item or not item.active then return false end
+ item.active=false
+ removeat(self.notifications,item)
+ if item.visual and self.overlayrenderer then
+  self.overlayrenderer:releasegroup(item.visual.owned) item.visual=nil
+ end
+ self.overlaydirty=true
+ if not silent then self:dispatch(self,item.onclose,reason or "expired",item,self) end
+ return true
+end
+function ui:notify(title,message,kind,duration)
+ if self.destroyed or not self.noticeenabled then return nil,"Notifications disabled" end
+ local spec=type(title)=="table" and title or {title=title,message=message,kind=kind,duration=duration}
+ local k=tostring(spec.kind or spec.type or "info"):lower()
+ if not noticeicons[k] then k="info" end
+ local d=clamp(finite(spec.duration,self.noticeduration),.6,60)
+ self.notificationserial=self.notificationserial+1
+ local item={id=self.notificationserial,active=true,title=cut(tostring(spec.title or self.title),120),message=cut(tostring(spec.message or spec.body or ""),240),kind=k,created=self.clock,expires=self.clock+d,duration=d,y=-12,factor=.94,alpha=0,content=0,onclose=spec.onclose,window=self}
+ item.hit=makehit("notification",self) item.hit.overlay=true item.hit.notice=item
+ function item:dismiss(reason)
+  if not self.active or self.window.destroyed then return false end
+  self.reason=reason or "dismissed" self.expires=min(self.expires,self.window.clock+.20)
+  self.window.overlaydirty=true
+  return true
+ end
+ function item:isactive() return self.active end
+ if #self.notifications>=3 then self:removenotice(self.notifications[#self.notifications],"replaced") end
+ table.insert(self.notifications,1,item)
+ self.overlaydirty=true self.nextnotice=self.clock
+ return item
+end
+function ui:clearnotifications(silent)
+ for i=#self.notifications,1,-1 do self:removenotice(self.notifications[i],"cleared",silent) end
+ self.overlaydirty=true
+ return true
+end
+function ui:setnotifications(value)
+ if self.destroyed then return false end
+ self.noticeenabled=not not value
+ if not self.noticeenabled then self:clearnotifications() end
+ return true
+end
+function ui:setlaunchername(value)
+ if self.destroyed then return false end
+ self.launchcustom=value~=nil self.launchlabel=cut(tostring(value or self.title),120) self.overlaydirty=true
+ return true
+end
+function ui:setlauncherposition(x,y)
+ if self.destroyed then return false end
+ self.launchx=finite(x,nil) self.launchy=finite(y,nil) self.overlaydirty=true
+ return true
+end
+function ui:setlauncher(value)
+ if self.destroyed then return false end
+ self.launcherenabled=not not value self.overlaydirty=true
+ if not self.launcherenabled and self.capture==self.launchhit then self:cancelpointer() end
+ return true
+end
+function ui:setresizable(value)
+ if self.destroyed then return false end
+ self.resizable=not not value
+ if not self.resizable and self.dragkind=="resize" then self:cancelpointer() end
+ self.dirty=true return true
+end
+function ui:setnotificationscale(value)
+ if self.destroyed then return false end
+ self.noticescale=clamp(finite(value,self.noticescale),.6,2) self.overlaydirty=true
+ return true
+end
+function renderer:capsule(slot,fallback,mask,x,y,w,h,color,opacity,z,clip)
+ if slot and mask and self:paint(slot,mask,color) then self:image(slot,x,y,w,h,opacity,z)
+ else self:box(fallback,x,y,w,h,h/2,color,opacity,z,clip) end
+end
+function ui:renderlauncher(r,visuals,dt,a)
+ if a<=.003 then return end
+ if not visuals.launch then
+  local o={} local function box(n) return r:shape(o,n) end
+  local function text() return r:take("Text",o) end
+  local function sq() return r:take("Square",o) end
+  local function image() return r.raster and r:take("Image",o) or nil end
+  visuals.launch={owned=o,shadow=image(),edge=image(),fill=image(),shadowfallback=box(22),edgefallback=box(21),fillfallback=box(20),brand=image() or box(13),brandfallback=box(13),bars={sq(),sq(),sq()},label=text(),arrow=text()}
+ end
+ local v,p=visuals.launch,self.palette
+ r.s=1
+ self.launchhover=overlaysmooth(self,self.launchhover,self.hover==self.launchhit and 1 or 0,22,dt)
+ self.launchpress=overlaysmooth(self,self.launchpress,self.capture==self.launchhit and 1 or 0,28,dt)
+ local label=cut(self.launchlabel,80)
+ local tw=r:measure(label,13)
+ local margin=10
+ local w=round(min(max(138,tw+71),240,max(1,self.viewportx-margin*2))) local h=round(min(42,max(1,self.viewporty-margin*2)))
+ local x=clamp(self.launchx or self.viewportx-w-18,margin,max(margin,self.viewportx-w-margin))
+ local y=clamp(self.launchy or self.viewporty-h-18,margin,max(margin,self.viewporty-h-margin))
+ self.launchleft,self.launchtop,self.launchw,self.launchh=x,y,w,h
+ if self.launchx~=nil then self.launchx=x end
+ if self.launchy~=nil then self.launchy=y end
+ local clip=setclip(self.overlayclip,0,0,self.viewportx,self.viewporty)
+ local fill=p.bg:Lerp(p.frost,.20+self.launchhover*.16-self.launchpress*.10)
+ if v.edge and (not v.mask or v.mask.w~=w or v.mask.h~=h) then v.mask=makecapsule(w,h) end
+ r:capsule(v.shadow,v.shadowfallback,v.mask,x-2,y+3,w+4,h+3,p.shadow,a*.21,10,clip)
+ r:capsule(v.edge,v.edgefallback,v.mask,x,y,w,h,p.border,a*(.46+self.launchhover*.13),11,clip)
+ r:capsule(v.fill,v.fillfallback,v.mask,x+1,y+1,w-2,h-2,fill,a*.97,12,clip)
+ r:rounddot(v.brand,x+21,y+h/2,13,p.accent:Lerp(p.bg,.67),a,14,clip,v.brandfallback)
+ brand(r,v.bars,x+8,y+(h-26)/2,26,p.accent,a,15,clip)
+ r:text(v.label,label,13,x+42,y+h/2,max(0,w-65),self.textpalette.text,a,16,clip)
+ r:text(v.arrow,">",14,x+w-21,y+h/2,12,self.textpalette.muted,a*(.7+self.launchhover*.3),16,clip,"center")
+ if not self.open and not self.loading and self.openamount<.12 then self:overlayhit(self.launchhit,x,y,w,h,1) end
+end
+function ui:noticevisual(r,item)
+ if item.visual then return item.visual end
+ local o={}
+ local function image() return r.raster and r:take("Image",o) or nil end
+ local function box(n) return r:shape(o,n) end
+ local function text() return r:take("Text",o) end
+ local v={owned=o,shadow=image(),edge=image(),fill=image(),shadowfallback=box(26),edgefallback=box(26),fillfallback=box(26),badge=image() or box(16),badgefallback=box(16),icon=image(),glyph=text(),title=text(),message=text(),progress=box(2)}
+ item.visual=v
+ return v
+end
+function ui:rendernotices(r,dt)
+ if #self.notifications==0 then return end
+ local device=input.KeyboardEnabled and input.MouseEnabled and not input.TouchEnabled and 1.12 or 1
+ local s=max(.1,min(self.noticescale*device,(self.viewportx-16)/278,(self.viewporty-12)/72))
+ r.s=s
+ local vw,vh=self.viewportx/s,self.viewporty/s
+ local clip=setclip(self.overlayclip,0,0,vw,vh)
+ local p,pt=self.palette,self.textpalette
+ local top=12/s
+ self.nextnotice=math.huge
+ for i=#self.notifications,1,-1 do
+  local item=self.notifications[i]
+  if self.clock>=item.expires then self:removenotice(item,item.reason or "expired") end
+ end
+ for i=#self.notifications,1,-1 do
+  local item=self.notifications[i]
+  local depth=i-1 local leaving=self.clock>=item.expires-.20
+  local factor=1-.065*depth local y=top+52*(1-factor)+depth*7
+  local alpha=depth==0 and 1 or depth==1 and .78 or .53
+  if leaving then y=y-17 alpha=0 end
+  item.factor=overlaysmooth(self,item.factor,factor,22,dt)
+  item.y=overlaysmooth(self,item.y,y,22,dt)
+  item.alpha=overlaysmooth(self,item.alpha,alpha,25,dt)
+  item.content=overlaysmooth(self,item.content,depth==0 and not leaving and 1 or 0,24,dt)
+  self.nextnotice=min(self.nextnotice,leaving and item.expires or item.expires-.20)
+  if item.alpha>.003 then
+   local v=self:noticevisual(r,item)
+   local w,h=278*item.factor,52*item.factor
+   local x,y=(vw-w)/2,max(0,item.y)
+   local a=item.alpha local z=60-depth*8
+   local surface=p.bg:Lerp(p.frost,.24)
+   local mask=v.edge and noticeplate() or nil
+   r:capsule(v.shadow,v.shadowfallback,mask,x-1,y+2,w+2,h+2,p.shadow,a*.17,z,clip)
+   r:capsule(v.edge,v.edgefallback,mask,x,y,w,h,p.border,a*.51,z+1,clip)
+   r:capsule(v.fill,v.fillfallback,mask,x+1,y+1,w-2,h-2,surface,a*.96,z+2,clip)
+   local ca=a*item.content
+   if ca>.003 and y>=0 then
+    local color=noticecolor(p,item.kind)
+    local cx,cy=x+27*item.factor,y+h/2
+    r:rounddot(v.badge,cx,cy,15*item.factor,color,ca,z+3,clip,v.badgefallback)
+    local mask=noticemask(item.kind)
+    local iconcolor=(color.R*.2126+color.G*.7152+color.B*.0722)>.67 and rgb(18,22,30) or rgb(255,255,255)
+    local ir=10*item.factor
+    if v.icon and mask and r:paint(v.icon,mask,iconcolor) then
+     r:image(v.icon,cx-ir,cy-ir,ir*2,ir*2,ca,z+4)
+    else r:text(v.glyph,noticefallback[item.kind],15*item.factor,cx-ir,cy,ir*2,iconcolor,ca,z+4,clip,"center") end
+    local tx=x+49*item.factor local tw=w-64*item.factor
+    local titley=item.message=="" and cy or y+17*item.factor
+    r:text(v.title,item.title,14*item.factor,tx,titley,tw,pt.text,ca,z+4,clip)
+    if item.message~="" then r:text(v.message,item.message,12*item.factor,tx,y+35*item.factor,tw,pt.muted,ca,z+4,clip) end
+    if self.noticeprogress and not leaving then
+     local remaining=clamp((item.expires-self.clock)/item.duration,0,1)
+     r:box(v.progress,tx,y+h-6*item.factor,tw*remaining,1.5,1,color,ca*.62,z+4,clip)
+     self.overlayanimating=true
+    end
+   end
+   if i==1 and not leaving and a>.80 and y>=0 then self:overlayhit(item.hit,x,y,w,h,s) end
+  end
+ end
+end
+function ui:renderoverlay(dt)
+ self.overlaydirty=false self.overlayanimating=false clear(self.overlayhits)
+ local a=not self.loading and self.launcherenabled and 1-self.openamount or 0
+ if a<=.003 and #self.notifications==0 and not self.overlayrenderer then return end
+ local r,v=self:ensureoverlay()
+ r:begin(1,0,0)
+ self:renderlauncher(r,v,dt,a)
+ self:rendernotices(r,dt)
+ r:finish()
+ if r.rerender then r.rerender=false self.overlaydirty=true end
+ self:sethover(self:hit(self.mousex,self.mousey))
+end
+
 function ui:geometry()
  local vw,vh=self.viewportx,self.viewporty
  local margin=clamp(min(vw,vh)*.025,5,16)
  local preferred=self.visualscale*(self.autoscale and clamp(min(vw,vh)/800,.83,1.06) or 1)
  local scale=max(.1,min(preferred,(vw-margin*2)/300,(vh-margin*2)/280))
- local w=min(self.width,(vw-margin*2)/scale)
- local h=min(self.height,(vh-margin*2)/scale)
+ local w=min(self.visualwidth,(vw-margin*2)/scale)
+ local h=min(self.visualheight,(vh-margin*2)/scale)
  local fullw,fullh=w,h
  if self.loading then
   local morph=ease(self.loadmorph or 0)
@@ -2969,6 +3321,13 @@ function ui:geometry()
   h=lerp(min(fullh,146),fullh,morph)
  else h=lerp(fullh,62,self.collapseamount) end
  local bx,by=(vw-w*scale)/2,(vh-(self.loading and h or fullh)*scale)/2
+ local anchor=self.resizeanchor
+ if anchor and not self.loading and not self.collapsed then
+  local ax=anchor.edge:find("left",1,true) and anchor.right-w*scale or anchor.left
+  local ay=anchor.edge:find("top",1,true) and anchor.bottom-h*scale or anchor.top
+  self.windowx=ax-bx self.windowy=ay-by
+  if self.dragkind~="resize" and self.visualwidth==self.width and self.visualheight==self.height then self.resizeanchor=nil end
+ end
  local ox=clamp(bx+self.windowx,margin,max(margin,vw-margin-w*scale))
  local oy=clamp(by+self.windowy,margin,max(margin,vh-margin-h*scale))-(1-self.openamount)*12*scale
  self.basewindowx,self.basewindowy=bx,by
@@ -2978,6 +3337,7 @@ end
 function ui:render(dt)
  self.dirty=false self.animating=false self.hitcount=0 clear(self.liveprogress)
  if self.themefrom then
+  self.overlaydirty=true
   self.themeelapsed=min(.32,self.themeelapsed+dt)
   local e=ease(self.themeelapsed/.32)
   for k,color in pairs(self.themefrom) do self.palette[k]=color:Lerp(self.targetpalette[k],e) end
@@ -2987,13 +3347,17 @@ function ui:render(dt)
    self.themefrom=nil
   else self.animating=true end
  end
+ local oldopen=self.openamount
  self.openamount=approach(self,self.openamount,self.open and 1 or 0,17,dt)
+ if oldopen~=self.openamount or self.themefrom then self.overlaydirty=true end
+ self.visualwidth=approach(self,self.visualwidth,self.width,30,dt)
+ self.visualheight=approach(self,self.visualheight,self.height,30,dt)
+ if abs(self.visualwidth-self.width)<.15 then self.visualwidth=self.width end
+ if abs(self.visualheight-self.height)<.15 then self.visualheight=self.height end
  self.collapseamount=approach(self,self.collapseamount,self.collapsed and 1 or 0,19,dt)
  self.visualscale=approach(self,self.visualscale,self.scale,20,dt)
  self.closehover=approach(self,self.closehover,self.hover==self.closehit and 1 or 0,20,dt)
  self.closepress=approach(self,self.closepress,self.capture==self.closehit and 1 or 0,26,dt)
- self.launchhover=approach(self,self.launchhover,self.hover==self.launchhit and 1 or 0,20,dt)
- self.launchpress=approach(self,self.launchpress,self.capture==self.launchhit and 1 or 0,26,dt)
  self.scrollhover=approach(self,self.scrollhover,(self.capture==self.scrollhit or self.hover==self.scrollhit) and 1 or 0,20,dt)
  if self.transition<1 then
   self.transition=min(1,self.transition+dt/.26)
@@ -3006,14 +3370,14 @@ function ui:render(dt)
   self.loadmorph=clamp((self.loadtime-self.loadduration)/.64,0,1)
   loadalpha=1-ease((self.loadmorph-.20)/.80)
   chromealpha=ease((self.loadmorph-.52)/.48)
-  if self.loadmorph>=1 then self.loading=false loadalpha=0 chromealpha=1 else self.animating=true end
+  if self.loadmorph>=1 then self.loading=false self.overlaydirty=true loadalpha=0 chromealpha=1 else self.animating=true end
  end
  local scale,ox,oy=self:geometry()
  self.renderer:begin(scale,ox,oy)
  setclip(self.rootclip,0,0,self.w,self.h)
  self:renderpanel(dt,self.openamount,chromealpha)
  if self.loading then self:renderloader(loadalpha*self.openamount) end
- if not self.loading then self:renderlauncher(1-self.openamount) end
+ if not self.loading and self.openamount>.003 then self:renderresize(dt,self.openamount,self.interactive) end
  self.renderer:finish(self.open and not self.collapsed and self.active or nil)
  if self.renderer.rerender then self.renderer.rerender=false self.dirty=true end
  for i=#self.hits,self.hitcount+1,-1 do self.hits[i]=nil end
@@ -3033,10 +3397,10 @@ function ui:step(dt)
   end
   return
  end
- if self.viewportstale then self.viewportstale=false self.dirty=true end
+ if self.viewportstale then self.viewportstale=false self.dirty=true self.overlaydirty=true end
  if viewport.X~=self.viewportx or viewport.Y~=self.viewporty then
   self.viewportx,self.viewporty=viewport.X,viewport.Y
-  self.dirty=true self:cancelpointer()
+  self.dirty=true self.overlaydirty=true self.resizeanchor=nil self:cancelpointer()
  end
  self:updatezoom()
  if self.draining then self:updatedrain() end
@@ -3074,10 +3438,21 @@ function ui:step(dt)
  else
   for _,n in ipairs(self.liveprogress) do n:renderindeterminate(true) end
  end
+ if self.overlaydirty or self.overlayanimating or #self.notifications>0 and self.clock>=(self.nextnotice or 0) then
+  local ok,reason=pcall(self.renderoverlay,self,dt)
+  if not ok then
+   self:report("Overlay",reason)
+   self:clearnotifications(true)
+   if self.overlayrenderer then pcall(self.overlayrenderer.destroy,self.overlayrenderer) self.overlayrenderer=nil end
+   self.overlayvisuals=nil clear(self.overlayhits)
+   self.noticeenabled=false self.launcherenabled=false self.overlaydirty=false self.overlayanimating=false
+   if self.hover and self.hover.overlay then self:sethover(nil) self.overlaydirty=false end
+  end
+ end
 end
 function ui:mount()
  if self.destroyed or self.mounted then return self end
- self.mounted=true self.dirty=true self.windowfocused=true
+ self.mounted=true self.dirty=true self.overlaydirty=true self.windowfocused=true
  windowserial=windowserial+1 self.windoworder=windowserial windows[#windows+1]=self
  local function connect(signal,fn,fatal)
   self.connections[#self.connections+1]=signal:Connect(function(...)
@@ -3111,7 +3486,10 @@ function ui:stats()
  for _,pool in pairs(r.pool) do pooled=pooled+#pool end
  local visible=0
  for _,slot in ipairs(r.visible) do if slot.used and slot.cache.Visible then visible=visible+1 end end
- return {allocated=#r.all,pooled=pooled,retainedrows=r.retainedrows,visible=visible,connections=#self.connections,scale=r.s,renderframes=r.frame,partialframes=r.partialframes,propertywrites=r.propertywrites,texturewrites=r.texturewrites,visibilitywrites=r.visibilitywrites,wheelevents=self.wheelevents,wheelbound=self.wheelbound==true,zoomlocked=self.zoomstate~=nil,antialias=r.antialias,textbounds=r.probestates[r.font]==true,textmode=r.raster and "raster" or "native",callbackerrors=self.callbackerrors,priorityactive=self:priorityactive(),scheduleractive=scheduler:active(),schedulerbinding=scheduler.bound and "late" or scheduler.connection and "signal" or "idle"}
+ local overlay=self.overlayrenderer
+ local overlayvisible=0
+ if overlay then for _,slot in ipairs(overlay.visible) do if slot.used and slot.cache.Visible then overlayvisible=overlayvisible+1 end end end
+ return {overlayframes=overlay and overlay.frame or 0,overlayvisible=overlayvisible,overlayallocated=overlay and #overlay.all or 0,overlaywrites=overlay and overlay.propertywrites or 0,notifications=#self.notifications,resizing=self.dragkind=="resize",allocated=#r.all,pooled=pooled,retainedrows=r.retainedrows,visible=visible,connections=#self.connections,scale=r.s,renderframes=r.frame,partialframes=r.partialframes,propertywrites=r.propertywrites,texturewrites=r.texturewrites,visibilitywrites=r.visibilitywrites,wheelevents=self.wheelevents,wheelbound=self.wheelbound==true,zoomlocked=self.zoomstate~=nil,antialias=r.antialias,textbounds=r.probestates[r.font]==true,textmode=r.raster and "raster" or "native",callbackerrors=self.callbackerrors,priorityactive=self:priorityactive(),scheduleractive=scheduler:active(),schedulerbinding=scheduler.bound and "late" or scheduler.connection and "signal" or "idle"}
 end
 function ui:unmount()
  self.mounted=false scheduler:detach(self) removeat(windows,self) self:cancelcallbacks() self:unbindwheel() clear(self.liveprogress)
@@ -3119,7 +3497,13 @@ function ui:unmount()
  if self.controltask then pcall(function() task.cancel(self.controltask) end) self.controltask=nil end
  for _,c in ipairs(self.connections) do pcall(function() c:Disconnect() end) end
  clear(self.connections) clear(self.hits)
- self.hitcount=0 self.interactive=false self.hover=nil
+ self.hitcount=0 self.interactive=false self.hover=nil self.resizeanchor=nil
+ self:clearnotifications(true)
+ clear(self.overlayhits)
+ if self.overlayrenderer then
+  self.overlayrenderer:begin(self.overlayrenderer.s,0,0) self.overlayrenderer:finish()
+ end
+ self.overlaydirty=true self.overlayanimating=false
  local r=self.renderer
  r:begin(r.s,r.ox,r.oy) r:finish()
  self.dirty=true
@@ -3130,6 +3514,8 @@ function ui:destroy()
  self.destroyed=true self.focus=nil self.capture=nil self.pointer=nil self.repeatkey=nil self.hitcount=0
  clear(self.jobs) clear(self.hits)
  self.renderer:destroy()
+ if self.overlayrenderer then self.overlayrenderer:destroy() self.overlayrenderer=nil end
+ self.overlayvisuals=nil
  for _,t in ipairs(self.tabs) do
   t.destroyed=true
   for _,n in ipairs(t.nodes) do
@@ -3259,15 +3645,17 @@ function ui:getcontrol(tabid,controlid)
 end
 function ui:settitle(value)
  if self.destroyed then return false end
- self.title=tostring(value or "") self.launchlabel=self.title.."  /  Open" self.dirty=true return true
+ self.title=tostring(value or "")
+ if not self.launchcustom then self.launchlabel=self.title end
+ self.dirty=true self.overlaydirty=true return true
 end
 function ui:setsize(w,h)
  if self.destroyed then return false end
- self.width=clamp(finite(w,self.width),300,880) self.height=clamp(finite(h,self.height),280,1000) self:cancelpointer() return true
+ self.width=clamp(finite(w,self.width),300,880) self.height=clamp(finite(h,self.height),280,1000) self.resizeanchor=nil self:cancelpointer() self.dirty=true return true
 end
 function ui:setposition(x,y)
  if self.destroyed then return false end
- self.windowx=finite(x,self.windowx) self.windowy=finite(y,self.windowy) self:cancelpointer() return true
+ self.windowx=finite(x,self.windowx) self.windowy=finite(y,self.windowy) self.resizeanchor=nil self:cancelpointer() self.dirty=true return true
 end
 function ui:center() return self:setposition(0,0) end
 function ui:setopacity(value)
