@@ -1066,7 +1066,7 @@ function renderer:destroy()
 end
 local ui,tab,control={},{},{}
 ui.__index,tab.__index,control.__index=ui,tab,control
-local library={themes=themes,version="10.0.0"}
+local library={themes=themes,version="11.0.0"}
 local broker={}
 broker.__index=broker
 local renderjob={}
@@ -1276,6 +1276,78 @@ end
 library.scheduler=scheduler
 local windows={}
 local windowserial=0
+local shortcut={}
+shortcut.__index=shortcut
+local modifiergroups={
+ {label="Ctrl",bit=1,names={"LeftControl","RightControl"}},
+ {label="Shift",bit=2,names={"LeftShift","RightShift"}},
+ {label="Alt",bit=4,names={"LeftAlt","RightAlt"}},
+ {label="Meta",bit=8,names={"LeftMeta","RightMeta","LeftSuper","RightSuper"}}
+}
+local modifieraliases={ctrl=1,control=1,shift=2,alt=4,option=4,meta=8,cmd=8,command=8,super=8}
+local modifiercodes={}
+for _,group in ipairs(modifiergroups) do
+ group.codes={}
+ for _,name in ipairs(group.names) do
+  local ok,key=pcall(function() return Enum.KeyCode[name] end)
+  if ok and key then group.codes[#group.codes+1]=key modifiercodes[key]=group.bit end
+ end
+end
+local function hasbit(mask,bit) return floor(mask/bit)%2==1 end
+local function modmask(exclude)
+ local mask=0
+ for _,group in ipairs(modifiergroups) do
+  if group.bit~=exclude then
+   for _,key in ipairs(group.codes) do
+    if input:IsKeyDown(key) then mask=mask+group.bit break end
+   end
+  end
+ end
+ return mask
+end
+local function keyname(code,mask)
+ local name=""
+ for _,group in ipairs(modifiergroups) do if hasbit(mask,group.bit) then name=name..group.label.."+" end end
+ return name..code.Name
+end
+local function parsekey(value)
+ if value==nil or value=="" then return {name="",mask=0} end
+ if type(value)~="string" then
+  local ok,name=pcall(function() return value.Name end)
+  if not ok or type(name)~="string" then return nil,"Invalid key" end
+  local valid,actual=pcall(function() return Enum.KeyCode[name] end)
+  if not valid or actual~=value then return nil,"Expected KeyCode" end
+  value=name
+ end
+ local text=value:gsub("%s+","")
+ if text=="" or #text>80 or text:sub(1,1)=="+" or text:sub(-1)=="+" or text:find("++",1,true) then return nil,"Invalid key combination" end
+ local parts={}
+ for part in text:gmatch("[^+]+") do parts[#parts+1]=part end
+ local mask=0
+ for i=1,#parts-1 do
+  local bit=modifieraliases[parts[i]:lower()]
+  if not bit or hasbit(mask,bit) then return nil,"Invalid or duplicate modifier" end
+  mask=mask+bit
+ end
+ local name=parts[#parts]
+ if #name==1 then name=name:upper() end
+ if name=="Unknown" or name=="None" or name=="Escape" or name=="Backspace" then return nil,"Reserved key" end
+ local ok,key=pcall(function() return Enum.KeyCode[name] end)
+ if not ok or not key or key.Name~=name then return nil,"Unknown key" end
+ if modifiercodes[key] and mask~=0 then return nil,"Use a non-modifier key for combinations" end
+ return {name=keyname(key,mask),code=key,mask=mask}
+end
+local function validid(id) return type(id)=="string" and id~="" and #id<=128 and not id:find("%c") end
+local function validkeyspec(spec)
+ if spec.args~=nil then
+  if type(spec.args)~="table" or spec.value~=nil or spec.offvalue~=nil then return false,"Use args or value/offvalue, not both" end
+  local n=spec.args.n or #spec.args
+  if type(n)~="number" or n~=n or n<0 or n>32 or n%1~=0 then return false,"Invalid argument count" end
+  for k in pairs(spec.args) do if k~="n" and (type(k)~="number" or k%1~=0 or k<1 or k>n) then return false,"Expected argument array" end end
+ end
+ if spec.offvalue~=nil and spec.value==nil then return false,"offvalue requires value" end
+ return true
+end
 local zoomowner
 local percent={}
 for i=0,100 do percent[i]=tostring(i).."%" end
@@ -1344,6 +1416,7 @@ local function construct(config,holder)
  self.wheelspeed=clamp(finite(config.wheelspeed,52),8,160)
  self.wheelevents=0
  self.callbacks={} self.callbackhead=1 self.callbacktail=0 self.callbackepoch=0 self.onerror=config.onerror self.callbackerrors=0
+ self.actionids={} self.keyrows={} self.keybindings={} self.keyids={} self.keyserial=0 self.keysdown={} self.shortcutsenabled=config.shortcuts~=false
  self.tabserial=0
  self.traffic={}
  for i=1,3 do self.traffic[i]={hover=0,press=0} end
@@ -1427,7 +1500,12 @@ function ui:setopen(value)
  if not value then self:restorezoom() self:blur(false,true) self:cancelpointer() self.resizeanchor=nil self:hidescroll() end
  self.dirty=true
 end
-function ui:toggle() self:setopen(not self.open) end
+function ui:toggle(name,value,callbackid)
+ if name==nil and callbackid==nil then self:setopen(not self.open) return end
+ local id=callbackid or name
+ if value==nil then return self:trigger(id) end
+ return self:trigger(id,value)
+end
 function ui:setpriority(value)
  if self.destroyed then return false end
  self.priorityrender=not not value
@@ -1483,6 +1561,58 @@ function ui:cancelcallbacks()
  local worker=self.callbackworker self.callbackworker=nil
  clear(self.callbacks) self.callbackhead,self.callbacktail=1,0
  if type(worker)=="thread" and worker~=coroutine.running() and task and type(task.cancel)=="function" then pcall(task.cancel,worker) end
+end
+function ui:registercallback(id,fn)
+ if self.destroyed or not validid(id) or type(fn)~="function" then return false,"Expected callback ID and function" end
+ if self.actionids[id] then return false,"Duplicate callback ID: "..id end
+ self.actionids[id]={name=id,callback=fn}
+ return true
+end
+function ui:getcallback(id)
+ local entry=self.actionids[id]
+ if entry and not entry.destroyed then return entry.control or entry.callback end
+end
+function ui:unregistercallback(id)
+ local entry=self.actionids[id]
+ if not entry then return false,"Unknown callback ID" end
+ entry.destroyed=true self.actionids[id]=nil
+ if entry.control and entry.control.callbackid==id then entry.control.callbackid=nil end
+ return true
+end
+function control:setcallbackid(id)
+ if self.destroyed or self.ui.destroyed then return false,"Control destroyed" end
+ if self.kind=="keybind" or self.kind=="section" or self.kind=="description" or self.kind=="divider" or self.kind=="spacer" then return false,"Control cannot be an action" end
+ local u=self.ui
+ if id==self.callbackid then return true end
+ if id~=nil and id~="" and (not validid(id) or u.actionids[id]) then return false,"Invalid or duplicate callback ID" end
+ if self.callbackid then u:unregistercallback(self.callbackid) end
+ if id~=nil and id~="" then
+  self.callbackid=id u.actionids[id]={name=id,control=self}
+ end
+ return true
+end
+function ui:trigger(id,...)
+ if self.destroyed or not validid(id) then return false,"Invalid callback ID" end
+ local entry=self.actionids[id]
+ if not entry or entry.destroyed then return false,"Unknown callback ID: "..id end
+ local n=entry.control
+ if not n then return self:dispatch(entry,entry.callback,...) end
+ if n.destroyed or n.disabled then return false,"Target disabled or destroyed" end
+ local value=...
+ local count=select("#",...)
+ if n.kind~="button" and count>1 then return false,"Control actions accept one value" end
+ local ok,accepted,reason=pcall(function()
+  if n.kind=="button" then n:invoke() return true end
+  if count==0 then
+   if n.kind=="toggle" or n.kind=="checkbox" then return n:set(not n:get()) end
+   n:emit(n:get()) return true
+  end
+  if (n.kind=="toggle" or n.kind=="checkbox") and type(value)~="boolean" then return false,"Expected boolean" end
+  if (n.kind=="slider" or n.kind=="stepper" or n.kind=="progress") and finite(value,nil)==nil then return false,"Expected finite number" end
+  return n:set(value)
+ end)
+ if not ok then self:report(id,accepted) return false,tostring(accepted) end
+ return accepted,reason
 end
 function ui:newtab(spec,position,callback)
  if self.destroyed then return nil,"UI destroyed" end
@@ -1704,16 +1834,9 @@ function control:set(value,silent)
  if kind=="toggle" or kind=="checkbox" then value=not not value
  elseif kind=="slider" or kind=="stepper" then value=self:quantize(value)
  elseif kind=="keybind" then
-  if value==nil or value=="" then value="" else
-   if type(value)~="string" then
-    local ok,name=pcall(function() return value.Name end)
-    if not ok then return false,"Invalid key" end
-    value=name
-   end
-   if type(value)~="string" or value=="Unknown" or value=="Escape" or value=="Backspace" then return false,"Invalid key" end
-   local ok,key=pcall(function() return Enum.KeyCode[value] end)
-   if not ok or not key then return false,"Unknown key" end
-  end
+  local parsed,reason=parsekey(value)
+  if not parsed then return false,reason end
+  self.shortcutkey=parsed value=parsed.name
  elseif kind=="progress" then value=clamp(finite(value,0),0,1) self.ui.jobs[self]=nil
  elseif kind=="dropdown" and self.multi then
   local list={}
@@ -1797,6 +1920,8 @@ function control:destroy()
  if self.destroyed then return end
  self.destroyed=true
  local u=self.ui
+ if self.callbackid then u:unregistercallback(self.callbackid) end
+ if self.kind=="keybind" then removeat(u.keyrows,self) end
  if u.focus==self then u:blur(true,true) end
  if u.capture and u.capture.owner==self then u:cancelpointer() end
  u.jobs[self]=nil
@@ -1887,9 +2012,21 @@ function tab:stepper(label,config)
 end
 function tab:keybind(label,config)
  local n=newcontrol(self,"keybind",label,config)
- local ok,reason=n:set(n.config.value or "",true)
+ local c=n.config
+ local ok,reason=n:set(c.key or c.value or "",true)
  if not ok then error(reason) end
- n.ontrigger=n.config.ontrigger
+ local target=c.callbackid or c.target
+ if target~=nil and not validid(target) then error("Invalid target callback ID") end
+ n.targetcallback=target n.ontrigger=c.ontrigger
+ if n.ontrigger~=nil and type(n.ontrigger)~="function" then error("Expected ontrigger function") end
+ n.shortcutscope=c.scope or (target and "window" or "tab")
+ if n.shortcutscope~="tab" and n.shortcutscope~="open" and n.shortcutscope~="window" then error("Invalid shortcut scope") end
+ local action={value=c.trigger,offvalue=c.offvalue,args=c.args}
+ if c.actionvalue~=nil then action.value=c.actionvalue end
+ ok,reason=validkeyspec(action) if not ok then error(reason) end
+ n.shortcutaction=action if action.args then action.args=copy(action.args) end
+ n.capturechords=c.chords~=false
+ self.ui.keyrows[#self.ui.keyrows+1]=n
  return n
 end
 function tab:divider(label,config) return newcontrol(self,"divider",label,config) end
@@ -1903,7 +2040,14 @@ for _,kind in ipairs({"section","description","button","toggle","slider","dropdo
   if config~=nil and type(config)~="table" then return nil,"Expected control configuration" end
   config=config or {}
   local before=#self.nodes
-  local ok,result=pcall(factory,self,label,config)
+  local ok,result=pcall(function()
+   local node=factory(self,label,config)
+   if kind~="keybind" and config.callbackid~=nil then
+    local accepted,reason=node:setcallbackid(config.callbackid)
+    if not accepted then error(reason) end
+   end
+   return node
+  end)
   if not ok then
    for i=#self.nodes,before+1,-1 do pcall(self.nodes[i].destroy,self.nodes[i]) end
    self.ui:report(kind,result) return nil,tostring(result)
@@ -2260,7 +2404,7 @@ end
 function ui:blur(cancel,force)
  local n=self.focus
  if not n then if force then self:releasefocus(true) end return end
- self.focus=nil self.repeatkey=nil self.dirty=true
+ self.focus=nil self.repeatkey=nil self.capturemodifier=nil self.dirty=true
  if self.dragkind=="text" then self:cancelpointer() end
  self:releasefocus(force)
  if n.destroyed or n.kind=="keybind" then return end
@@ -2473,26 +2617,28 @@ function ui:began(key,processed)
  if self.destroyed or self.viewportstale or not self.windowfocused then return end
  local typ=key.UserInputType
  if typ==Enum.UserInputType.Keyboard then
+  local code=key.KeyCode
+  if self.keysdown[code] then return end
+  self.keysdown[code]=true
   if input:GetFocusedTextBox() then self:blur(false,true) return end
   if self.focus then
    if self.focus.kind=="keybind" then
-    local n=self.focus
-    local name=key.KeyCode.Name
+    local n=self.focus local name=code.Name
     if name=="Escape" then self:blur(true) elseif name=="Backspace" then self:blur(true) n:set("") elseif name~="Unknown" then
-     self:blur(true) n:set(name)
+     if n.capturechords and modifiercodes[code] then self.capturemodifier=code
+     else
+      local captured=n.capturechords and keyname(code,modmask(modifiercodes[code])) or name
+      self:blur(true) n:set(captured)
+     end
     end
     return
    end
-   if self:editkey(key.KeyCode) and self.focus then self.repeatkey=key.KeyCode self.nextrepeat=self.clock+.42 end
+   if self:editkey(code) and self.focus then self.repeatkey=code self.nextrepeat=self.clock+.42 end
    return
   end
-  if self:isinputlocked(key.KeyCode) or library.inputlocked(key.KeyCode) then return end
-  if key.KeyCode==self.key and not processed then self:toggle() return end
-  if not processed and self.open and not self.collapsed and not self.loading and self.active then
-   for _,n in ipairs(self.active.nodes) do
-    if n.kind=="keybind" and not n.disabled and n:isvisible() and n.value==key.KeyCode.Name then self:dispatch(n,n.ontrigger,n.value,n) end
-   end
-  end
+  if self:isinputlocked(code) or library.inputlocked(code) then return end
+  if code==self.key and not processed then self:toggle() return end
+  if not processed then self:triggershortcuts(code) end
   return
  end
  if typ~=Enum.UserInputType.MouseButton1 and typ~=Enum.UserInputType.Touch or self.pointer then return end
@@ -2586,7 +2732,14 @@ function ui:changed(key)
 end
 function ui:ended(key)
  if self.destroyed then return end
- if key.UserInputType==Enum.UserInputType.Keyboard then if self.repeatkey==key.KeyCode then self.repeatkey=nil end return end
+ if key.UserInputType==Enum.UserInputType.Keyboard then
+  local code=key.KeyCode self.keysdown[code]=nil
+  if self.repeatkey==code then self.repeatkey=nil end
+  if self.capturemodifier==code and self.focus and self.focus.kind=="keybind" then
+   local n=self.focus self:blur(true) n:set(code.Name)
+  end
+  return
+ end
  if not self.pointer then return end
  local touch=self.pointer.UserInputType==Enum.UserInputType.Touch
  if touch and key~=self.pointer or not touch and key.UserInputType~=Enum.UserInputType.MouseButton1 then return end
@@ -3475,13 +3628,13 @@ function ui:step(dt)
  local viewport=camera and camera.ViewportSize
  if not viewport or viewport.X<1 or viewport.Y<1 then
   if not self.viewportstale then
-   self.viewportstale=true self.hitcount=0 self.interactive=false
+   self.viewportstale=true self.hitcount=0 self.interactive=false clear(self.keysdown)
    self:cancelpointer() self:sethover(nil) self:restorezoom()
    if self.focus or self.draining then self:blur(true,true) end
   end
   return
  end
- if self.viewportstale then self.viewportstale=false self.dirty=true self.overlaydirty=true end
+ if self.viewportstale then self.viewportstale=false self.dirty=true self.overlaydirty=true self:seedkeys() end
  if viewport.X~=self.viewportx or viewport.Y~=self.viewporty then
   self.viewportx,self.viewporty=viewport.X,viewport.Y
   self.dirty=true self.overlaydirty=true self.resizeanchor=nil self:cancelpointer()
@@ -3553,7 +3706,7 @@ function ui:step(dt)
 end
 function ui:mount()
  if self.destroyed or self.mounted then return self end
- self.mounted=true self.dirty=true self.overlaydirty=true self.windowfocused=true
+ self.mounted=true self.dirty=true self.overlaydirty=true self.windowfocused=true self:seedkeys()
  windowserial=windowserial+1 self.windoworder=windowserial windows[#windows+1]=self
  local function connect(signal,fn,fatal)
   self.connections[#self.connections+1]=signal:Connect(function(...)
@@ -3566,8 +3719,8 @@ function ui:mount()
  connect(input.InputBegan,function(key,processed) self:began(key,processed) end)
  connect(input.InputChanged,function(key) self:changed(key) end)
  connect(input.InputEnded,function(key) self:ended(key) end)
- connect(input.WindowFocusReleased,function() self.windowfocused=false self:restorezoom() self:cancelpointer() self:blur(false,true) self.mousex,self.mousey=-10000,-10000 self:sethover(nil) end)
- if input.WindowFocused then connect(input.WindowFocused,function() self.windowfocused=true self.dirty=true end) end
+ connect(input.WindowFocusReleased,function() self.windowfocused=false clear(self.keysdown) self:restorezoom() self:cancelpointer() self:blur(false,true) self.mousex,self.mousey=-10000,-10000 self:sethover(nil) end)
+ if input.WindowFocused then connect(input.WindowFocused,function() self.windowfocused=true self:seedkeys() self.dirty=true end) end
  if input.TextBoxFocused then connect(input.TextBoxFocused,function() self:restorezoom() self:blur(false,true) self:cancelpointer() end) end
  self:bindwheel()
  self:preparecontrols()
@@ -3593,7 +3746,7 @@ function ui:stats()
  return {translationframes=r.translationframes or 0,scrollopacity=self.scrollalpha,overlayframes=overlay and overlay.frame or 0,overlayvisible=overlayvisible,overlayallocated=overlay and #overlay.all or 0,overlaywrites=overlay and overlay.propertywrites or 0,notifications=#self.notifications,resizing=self.dragkind=="resize",allocated=#r.all,pooled=pooled,retainedrows=r.retainedrows,visible=visible,connections=#self.connections,scale=r.s,renderframes=r.frame,partialframes=r.partialframes,propertywrites=r.propertywrites,texturewrites=r.texturewrites,visibilitywrites=r.visibilitywrites,wheelevents=self.wheelevents,wheelbound=self.wheelbound==true,zoomlocked=self.zoomstate~=nil,antialias=r.antialias,textbounds=r.probestates[r.font]==true,textmode=r.raster and "raster" or "native",callbackerrors=self.callbackerrors,priorityactive=self:priorityactive(),scheduleractive=scheduler:active(),schedulerbinding=scheduler.bound and "late" or scheduler.connection and "signal" or "idle"}
 end
 function ui:unmount()
- self.mounted=false scheduler:detach(self) removeat(windows,self) self:cancelcallbacks() self:unbindwheel() clear(self.liveprogress)
+ self.mounted=false scheduler:detach(self) removeat(windows,self) self:cancelcallbacks() self:unbindwheel() clear(self.liveprogress) clear(self.keysdown)
  self:blur(true,true) self:cancelpointer()
  if self.controltask then pcall(function() task.cancel(self.controltask) end) self.controltask=nil end
  for _,c in ipairs(self.connections) do pcall(function() c:Disconnect() end) end
@@ -3614,6 +3767,9 @@ function ui:destroy()
  if self.destroyed then return end
  self:unmount()
  self.destroyed=true self.focus=nil self.capture=nil self.pointer=nil self.repeatkey=nil self.hitcount=0
+ for _,entry in pairs(self.actionids) do entry.destroyed=true end
+ for _,binding in ipairs(self.keybindings) do binding.destroyed=true end
+ clear(self.actionids) clear(self.keybindings) clear(self.keyids) clear(self.keyrows) clear(self.keysdown)
  clear(self.jobs) clear(self.hits)
  self.renderer:destroy()
  if self.overlayrenderer then self.overlayrenderer:destroy() self.overlayrenderer=nil end
@@ -3783,7 +3939,8 @@ function ui:reset(silent)
  return true
 end
 function ui:exportconfig()
- local data={version=1,tabs={}}
+ local data={version=1,tabs={},keybinds={}}
+ for _,b in ipairs(self.keybindings) do if b.persist then data.keybinds[b.id]=b:getkey() end end
  for _,t in ipairs(self.tabs) do
   local values={}
   for _,n in ipairs(t.nodes) do
@@ -3814,6 +3971,16 @@ function ui:importconfig(data,silent)
      if ok and accepted then result.applied=result.applied+1
      else result.skipped=result.skipped+1 result.errors[#result.errors+1]={tab=t.id,id=n.id,reason=tostring((not ok and accepted~=false and accepted) or reason or "Value rejected")} end
     end
+   end
+  end
+ end
+ if type(data.keybinds)=="table" then
+  for _,b in ipairs(self.keybindings) do
+   local value=data.keybinds[b.id]
+   if b.persist and value~=nil then
+    local ok,reason=false,"Expected key string"
+    if type(value)=="string" then ok,reason=b:setkey(value) end
+    if ok then result.applied=result.applied+1 else result.skipped=result.skipped+1 result.errors[#result.errors+1]={id=b.id,reason=reason or "Invalid key"} end
    end
   end
  end
@@ -3910,6 +4077,144 @@ function tab:searchbox(label,config) return typedinput(self,label,config,"search
 tab.newnumberbox=tab.numberbox tab.newcolorpicker=tab.colorpicker tab.newsearchbox=tab.searchbox
 tab.label=tab.description tab.newlabel=tab.description
 tab.separator=tab.divider tab.newseparator=tab.divider
+function ui:seedkeys()
+ clear(self.keysdown)
+ local ok,pressed=pcall(function() return input:GetKeysPressed() end)
+ if ok then for _,object in ipairs(pressed) do if object.KeyCode then self.keysdown[object.KeyCode]=true end end end
+end
+function ui:setshortcuts(value)
+ if self.destroyed then return false end
+ self.shortcutsenabled=not not value return true
+end
+function ui:bindkey(spec,id,value)
+ if self.destroyed then return nil,"UI destroyed" end
+ if type(spec)~="table" or typeof(spec)=="EnumItem" or spec.Name and not spec.key and not spec.callbackid then spec={key=spec,callbackid=id,value=value} end
+ local target=spec.callbackid or spec.target
+ if not validid(target) then return nil,"Expected target callback ID" end
+ local parsed,reason=parsekey(spec.key)
+ if not parsed then return nil,reason end
+ local valid,err=validkeyspec(spec)
+ if not valid then return nil,err end
+ local scope=spec.scope or "window"
+ if scope~="window" and scope~="open" then return nil,"Expected window or open scope" end
+ local name=spec.id
+ if name==nil then
+  repeat self.keyserial=self.keyserial+1 name="bind_"..self.keyserial until not self.keyids[name]
+ end
+ if not validid(name) or self.keyids[name] then return nil,"Invalid or duplicate binding ID" end
+ local action={value=spec.value,offvalue=spec.offvalue,args=spec.args and copy(spec.args)}
+ local binding=setmetatable({ui=self,id=name,name=name,shortcutkey=parsed,targetcallback=target,shortcutscope=scope,shortcutaction=action,enabled=spec.enabled~=false,persist=spec.id~=nil and spec.persist~=false},shortcut)
+ self.keybindings[#self.keybindings+1]=binding self.keyids[name]=binding
+ return binding
+end
+function shortcut:getkey() return self.shortcutkey.name end
+function shortcut:setkey(key)
+ if self.destroyed then return false,"Binding destroyed" end
+ local parsed,reason=parsekey(key) if not parsed then return false,reason end
+ self.shortcutkey=parsed return true
+end
+function shortcut:setenabled(value)
+ if self.destroyed then return false end self.enabled=not not value return true
+end
+function shortcut:settarget(id)
+ if self.destroyed or not validid(id) then return false,"Invalid target callback ID" end
+ self.targetcallback=id return true
+end
+function shortcut:gettarget() return self.targetcallback end
+local function changeshortcutaction(binding,spec)
+ if binding.destroyed or binding.ui.destroyed or type(spec)~="table" then return false,"Expected live binding and action configuration" end
+ local ok,reason=validkeyspec(spec)
+ if not ok then return false,reason end
+ binding.shortcutaction={value=spec.value,offvalue=spec.offvalue,args=spec.args and copy(spec.args)}
+ return true
+end
+function shortcut:setaction(spec) return changeshortcutaction(self,spec) end
+function shortcut:destroy()
+ if self.destroyed then return end
+ self.destroyed=true local u=self.ui
+ removeat(u.keybindings,self) if u.keyids[self.id]==self then u.keyids[self.id]=nil end
+end
+shortcut.unbind=shortcut.destroy
+shortcut.disconnect=shortcut.destroy
+shortcut.Disconnect=shortcut.destroy
+ui.newkeybind=ui.bindkey
+function ui:getkeybind(id) return self.keyids[id] end
+function ui:getkeybinds() return copy(self.keybindings) end
+function ui:unbindkey(id)
+ local b=type(id)=="table" and id or self.keyids[id]
+ if not b or getmetatable(b)~=shortcut or b.ui~=self or b.destroyed then return false end
+ b:destroy() return true
+end
+function control:settarget(id)
+ if self.destroyed or self.kind~="keybind" then return false,"Not a keybind" end
+ if id~=nil and not validid(id) then return false,"Invalid target callback ID" end
+ self.targetcallback=id return true
+end
+function control:gettarget()
+ if self.kind=="keybind" then return self.targetcallback end
+end
+function control:setaction(spec)
+ if self.kind~="keybind" then return false,"Not a keybind" end
+ return changeshortcutaction(self,spec)
+end
+function control:bindkey(key,config)
+ if self.destroyed or not self.callbackid then return nil,"Control needs a callback ID" end
+ if config~=nil and type(config)~="table" then return nil,"Expected binding configuration" end
+ local spec=copy(config or {}) spec.key=key spec.callbackid=self.callbackid
+ return self.ui:bindkey(spec)
+end
+local function shortcutactive(u,b)
+ if b.destroyed or b.disabled or b.enabled==false then return false end
+ if b.tab and b.visible==false then return false end
+ if b.shortcutscope=="window" then return true end
+ if not u.open or u.collapsed then return false end
+ return b.shortcutscope=="open" or b.tab==u.active and b:isvisible()
+end
+function ui:runshortcut(b,key,targetid,action)
+ if self.destroyed or not self.mounted or not self.shortcutsenabled or not self.windowfocused or self.loading or self.viewportstale or self:isinputlocked() or library.inputlocked() or input:GetFocusedTextBox() or not shortcutactive(self,b) then return false end
+ if b.shortcutkey~=key or b.targetcallback~=targetid or b.shortcutaction~=action then return false end
+ local id=b.targetcallback
+ if id then
+  local target=self.actionids[id]
+  if target and target.control and (target.control.disabled or target.control.destroyed) then return false end
+  local action=b.shortcutaction or {}
+  local ok,reason
+  if action.args then ok,reason=self:trigger(id,table.unpack(action.args,1,action.args.n or #action.args))
+  elseif action.offvalue~=nil then
+   if not target or not target.control then ok,reason=false,"offvalue requires a stateful control"
+   else
+    local current=target.control:get()
+    local value=action.value
+    if current==value or type(current)=="table" and type(value)=="table" and samearray(current,value) then value=action.offvalue end
+    ok,reason=self:trigger(id,value)
+   end
+  elseif action.value~=nil then ok,reason=self:trigger(id,action.value)
+  else ok,reason=self:trigger(id) end
+  if not ok and reason then self:report(b.name or b.label or "Shortcut",reason) end
+ end
+ if b.tab and not b.destroyed and type(b.ontrigger)=="function" then self:dispatch(b,b.ontrigger,b.value,b) end
+ return true
+end
+function ui:triggershortcuts(code)
+ if not self.shortcutsenabled or self.loading or not self.mounted then return end
+ if #self.keybindings==0 and #self.keyrows==0 then return end
+ local mask=modmask(modifiercodes[code])
+ local matched
+ local function collect(list)
+  for _,b in ipairs(list) do
+   local k=b.shortcutkey
+   if k and k.code==code and k.mask==mask and shortcutactive(self,b) and (b.targetcallback or b.ontrigger) then
+    matched=matched or {} matched[#matched+1]={binding=b,key=k,target=b.targetcallback,action=b.shortcutaction}
+   end
+  end
+ end
+ collect(self.keybindings) collect(self.keyrows)
+ if matched then
+  for _,item in ipairs(matched) do
+   if not self.destroyed then self:dispatch(item.binding,self.runshortcut,self,item.binding,item.key,item.target,item.action) end
+  end
+ end
+end
 library.newwindow=library.new
 library.createwindow=library.new
 return library
